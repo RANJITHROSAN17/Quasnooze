@@ -12,7 +12,6 @@
  * scenario that was never reproduced all produce an honest, non-"fixed" verdict.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export const OUTCOME_STATES = Object.freeze({
