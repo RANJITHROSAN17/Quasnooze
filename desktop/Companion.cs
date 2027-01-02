@@ -2766,6 +2766,7 @@ public static class QuasnoozeCompanion {
     // Battery / uptime / load snapshot for the voice lane's "battery" and
     // status asks. Every probe fails soft to -1 (unavailable) instead of
     // failing the request: a desktop has no battery, counters can be off.
+    [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
     static Dictionary<string, object> SystemStatus() {
         var data = new Dictionary<string, object>();
         try {
@@ -2774,7 +2775,8 @@ public static class QuasnoozeCompanion {
             data["charging"] = status.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
             data["powerLine"] = status.PowerLineStatus.ToString();
         } catch (Exception) { data["batteryPercent"] = -1d; data["charging"] = false; data["powerLine"] = "Unknown"; }
-        try { data["uptimeMinutes"] = Math.Round(Environment.TickCount64 / 60000d, 1); } catch (Exception) { data["uptimeMinutes"] = -1d; }
+        try { data["uptimeMinutes"] = Math.Round(GetTickCount64() / 60000d, 1); }
+        catch (Exception) { try { data["uptimeMinutes"] = Math.Round(Environment.TickCount / 60000d, 1); } catch (Exception) { data["uptimeMinutes"] = -1d; } }
         try {
             using (var cpu = new System.Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total")) {
                 cpu.NextValue();
@@ -2973,8 +2975,9 @@ public static class QuasnoozeCompanion {
                     break;
                 }
                 case "screenshot": {
-                    data = CaptureScreenshot();
-                    result = "Screenshot saved to " + Convert.ToString(data["path"]) + ".";
+                    var shot = CaptureScreenshot();
+                    data = shot;
+                    result = "Screenshot saved to " + Convert.ToString(shot["path"]) + ".";
                     ok = true;
                     break;
                 }
