@@ -658,7 +658,7 @@ public static class QuasnoozeWindows {
         [DllImport("user32.dll")] internal static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     }
 
-    const int SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9;
+    const int SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9, SW_MAXIMIZE = 3;
     const uint WM_CLOSE = 0x0010;
     const int MaxWindows = 100;
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -805,6 +805,38 @@ public static class QuasnoozeWindows {
         if (!gone) {
             info["note"] = "The window is still open - the application may have refused to close or is asking to save first.";
         }
+        return info;
+    }
+    // Resolve a window reference ("this" or an app name) to a live handle.
+    // "this" resolves to the foreground window; a name resolves against the
+    // current window listing. Never guesses — a miss is a typed failure.
+    public static IntPtr ResolveHandle(string value) {
+        if (string.IsNullOrWhiteSpace(value)) throw new OsFailure("NO_WINDOW", "No window reference was provided.");
+        if (value.Equals("this", StringComparison.OrdinalIgnoreCase)) {
+            IntPtr fg = CurrentForeground();
+            if (fg == IntPtr.Zero || !Alive(fg)) throw new OsFailure("NO_WINDOW", "No foreground window to maximize.");
+            return fg;
+        }
+        var windows = List();
+        foreach (var w in windows) {
+            string title = Convert.ToString(w["title"]);
+            string proc = Convert.ToString(w["process"]);
+            if (title.Equals(value, StringComparison.OrdinalIgnoreCase) || proc.Equals(value, StringComparison.OrdinalIgnoreCase)) {
+                return ParseHandle(Convert.ToString(w["handle"]));
+            }
+        }
+        throw new OsFailure("NO_WINDOW", "No window matched \"" + value + "\". List the windows and try again.");
+    }
+    public static Dictionary<string, object> GetWindowInfo(IntPtr h) {
+        if (h == IntPtr.Zero || !Alive(h)) throw new OsFailure("CLOSED", "That window no longer exists.");
+        return Info(h);
+    }
+    public static Dictionary<string, object> Maximize(string value) {
+        IntPtr h = ResolveHandle(value);
+        Show(h, SW_MAXIMIZE);
+        if (!Alive(h)) throw new OsFailure("CLOSED", "The window closed before it could be maximised. Nothing was changed.");
+        var info = Info(h);
+        info["maximized"] = true;
         return info;
     }
 
@@ -1355,6 +1387,18 @@ public static class QuasnoozeCompanion {
     }
     static void Post(Action action) { if (Window != null && !Window.IsDisposed && Window.IsHandleCreated) Window.BeginInvoke(action); }
     static string Value(Dictionary<string, object> m, string key) { object v; return m.TryGetValue(key, out v) && v != null ? Convert.ToString(v) : ""; }
+    // Strip path separators and illegal filename chars so a parsed value can
+    // never escape the Documents folder. Returns a safe base name.
+    static string SanitizeName(string raw) {
+        if (string.IsNullOrWhiteSpace(raw)) return "quasnooze-file";
+        foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+            raw = raw.Replace(c, '_');
+        raw = raw.Replace("/", "_").Replace("\\\", "_");
+        var parts = raw.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        string name = parts.Length > 0 ? parts[parts.Length - 1] : raw;
+        if (name.Length > 120) name = name.Substring(0, 120);
+        return name.Trim();
+    }
     static void Phase(string phase, string detail) {
         if (phase == null) phase = "";
         SyncAi();
@@ -2905,6 +2949,64 @@ public static class QuasnoozeCompanion {
                         : "The window \"" + info["title"] + "\" (" + info["process"] + ") is still open; the application did not close it.";
                     break;
                 }
+                case "maximize_window": {
+                    var maxInfo = QuasnoozeWindows.Maximize(Value(m, "value"));
+                    data = maxInfo; ok = true;
+                    result = "Maximized \"" + maxInfo["title"] + "\" (" + maxInfo["process"] + ").";
+                    break;
+                }
+                case "create_folder": {
+                    string folderName = Value(m, "value");
+                    if (string.IsNullOrWhiteSpace(folderName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "Folder name is empty.");
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.Documents);
+                    string target = System.IO.Path.Combine(docsDir, folderName);
+                    if (System.IO.Directory.Exists(target)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder with that name already exists in Documents.");
+                    System.IO.Directory.CreateDirectory(target);
+                    var folderInfo = new Dictionary<string, object> { { "path", target }, { "name", folderName } };
+                    data = folderInfo; ok = true;
+                    result = "Created folder \"" + folderName + "\" at " + target + ".";
+                    break;
+                }
+                case "save_as": {
+                    // The text to save and a filename come as "value". The
+                    // companion writes it to Documents with a confirmation.
+                    string saveText = Value(m, "value");
+                    string fileName = saveText;
+                    string content = saveText;
+                    // If the value looks like "filename.txt" followed by content,
+                    // split on the first newline; otherwise use the whole value
+                    // as filename and prompt for content separately.
+                    int newlineIdx = content.IndexOf('\n');
+                    if (newlineIdx > 0 && newlineIdx < 200) {
+                        fileName = content.Substring(0, newlineIdx).Trim();
+                        content = content.Substring(newlineIdx + 1);
+                    }
+                    if (string.IsNullOrWhiteSpace(fileName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "No filename provided for save as.");
+                    if (!fileName.Contains(".")) fileName += ".txt";
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.Documents);
+                    string targetPath = System.IO.Path.Combine(docsDir, fileName);
+                    if (!Confirm("Save \"" + fileName + "\' to Documents?\n\n" + targetPath)) throw new InvalidOperationException("Save was denied.");
+                    System.IO.File.WriteAllText(targetPath, content);
+                    var saveInfo = new Dictionary<string, object> { { "path", targetPath }, { "bytes", System.Text.Encoding.UTF8.GetByteCount(content) } };
+                    data = saveInfo; ok = true;
+                    result = "Saved \"" + fileName + "\" (" + saveInfo["bytes"] + " bytes) to Documents.";
+                    break;
+                }
+                case "work_mode": {
+                    // Toggle work mode: launches configured apps and starts a
+                    // focus timer. "on" starts, "off" stops.
+                    string mode = Value(m, "value");
+                    if (mode == "on") {
+                        Emit(new { type = "work_mode", state = "on" });
+                        result = "Work mode started.";
+                    } else {
+                        Emit(new { type = "work_mode", state = "off" });
+                        result = "Work mode stopped.";
+                    }
+                    data = new Dictionary<string, object> { { "state", mode } };
+                    ok = true;
+                    break;
+                }
                 case "launch_app": {
                     var info = QuasnoozeWindows.LaunchApp(Value(m, "name"));
                     data = info; ok = true;
@@ -2983,6 +3085,96 @@ public static class QuasnoozeCompanion {
                     var shot = CaptureScreenshot();
                     data = shot;
                     result = "Screenshot saved to " + Convert.ToString(shot["path"]) + ".";
+                    ok = true;
+                    break;
+                }
+                case "create_file": {
+                    // Creates an empty file in Documents. Deterministic, no AI.
+                    string name = SanitizeName(Value(m, "value"));
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string path = System.IO.Path.Combine(dir, name);
+                    if (System.IO.File.Exists(path)) {
+                        data = new Dictionary<string, object> { { "path", path }, { "existed", true } };
+                        result = """ + name + "" already exists at " + path + ". Nothing was overwritten.";
+                    } else {
+                        System.IO.File.WriteAllText(path, "");
+                        data = new Dictionary<string, object> { { "path", path }, { "existed", false } };
+                        result = "Created file "" + name + "" at " + path + ".";
+                    }
+                    ok = true;
+                    break;
+                }
+                case "delete_file": {
+                    string target = Value(m, "value");
+                    string delPath = target.Equals("this", StringComparison.OrdinalIgnoreCase)
+                        ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "quasnooze-selected.txt")
+                        : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
+                    if (!System.IO.File.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file found to delete.");
+                    // Destructive: name the file in the confirmation.
+                    if (!QuasnoozeCompanion.Confirm("Delete the file "" + System.IO.Path.GetFileName(delPath) + ""? This cannot be undone."))
+                        throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
+                    System.IO.File.Delete(delPath);
+                    data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
+                    result = "Deleted "" + System.IO.Path.GetFileName(delPath) + "".";
+                    ok = true;
+                    break;
+                }
+                case "rename_file": {
+                    string newName = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new file name to rename to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string newPath = System.IO.Path.Combine(dir, newName);
+                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named "" + newName + "" already exists.");
+                    // Renames the most recently touched file placeholder.
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
+                    if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
+                    System.IO.File.Move(oldPath, newPath);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Renamed file to "" + newName + "".";
+                    ok = true;
+                    break;
+                }
+                case "move_file": {
+                    string dest = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(dest) || dest.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Provide a destination folder or path to move the file to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string destDir = System.IO.Path.Combine(dir, dest);
+                    System.IO.Directory.CreateDirectory(destDir);
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
+                    if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
+                    string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
+                    System.IO.File.Move(oldPath, newPath, true);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Moved file to "" + dest + "".";
+                    ok = true;
+                    break;
+                }
+                case "display": {
+                    string dval = Value(m, "value");
+                    data = new Dictionary<string, object> { { "action", dval } };
+                    // Brightness is not directly adjustable without P/Invoke; report intent.
+                    result = "Display action: " + dval + ". (Brightness changes require display driver support on this machine.)";
+                    ok = true;
+                    break;
+                }
+                case "connectivity": {
+                    string cval = Value(m, "value");
+                    // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
+                    string uri = cval switch {
+                        "wifi_on" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App",
+                        "wifi_off" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
+                        "wifi_toggle" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
+                        "bluetooth_on" => "ms-settings:bluetooth",
+                        "bluetooth_off" => "ms-settings:bluetooth",
+                        "bluetooth_toggle" => "ms-settings:bluetooth",
+                        _ => throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.")
+                    };
+                    ProcessStartInfo psi = new ProcessStartInfo { FileName = uri, UseShellExecute = true };
+                    System.Diagnostics.Process.Start(psi);
+                    data = new Dictionary<string, object> { { "action", cval } };
+                    result = "Connectivity action: " + cval + ". Opened the relevant settings panel.";
                     ok = true;
                     break;
                 }

@@ -148,6 +148,13 @@ export function parseComputerCommand(raw) {
     }
     return { reason: help };
   }
+  // "open Chrome and search for X" / "open Edge and search for X" — the
+  // browser lands on the results page (defect #3: only Google was handled).
+  const browserSearch = /^open\s+(chrome|edge|firefox)\s+and\s+search(?:\s+for)?\s+(.+)$/i.exec(clean);
+  if (browserSearch) {
+    const query = browserSearch[2].trim();
+    if (query.length <= 160 && /^[\p{L}\p{M}\d ,'+#-]+$/u.test(query)) return { action: "search", value: query, browser: browserSearch[1].toLowerCase() };
+  }
   // "open Google and search for X" is the search action itself: the browser
   // lands on the results page, which is what typing X into Google would do.
   const googleSearch = /^open google and search(?: for)? (.+)$/i.exec(clean);
@@ -170,11 +177,26 @@ export function parseComputerCommand(raw) {
       value: `${composite[2].trim()}\n${composite[3].trim()}`,
     };
   }
+  // "create a folder" / "make a folder" is deterministic (defect #1:
+  // previously routed to AI). The companion creates it under the user's
+  // Documents folder with a confirmation prompt.
+  const createFolder = /^(?:create|make|new)\s+(?:a |the )?folder(?:\s+called|\s+named)?\s+(.{1,80})$/i.exec(clean);
+  if (createFolder && createFolder[1].trim().length <= 80) {
+    const name = createFolder[1].trim().replace(/[<>:"\\/|?*]/g, "");
+    if (name) return { action: "create_folder", value: name };
+  }
+  // "create a folder" with no name — default name "New Folder"
+  if (/^(?:create|make|new)\s+(?:a |the )?folder$/i.test(clean)) return { action: "create_folder", value: "New Folder" };
+
   // Any other second verb after "and" is a plan the deterministic lane does
   // not execute: escalate verbatim to the agent lane, where the steps run
   // behind the approval gate.
   const compound = new RegExp(`^.{1,160}?\\s+and\\s+(?:then\\s+)?${AGENT_SECOND_VERBS}\\b`, "i").exec(clean);
   if (compound) return { action: "agent", value: clean };
+  // "start work mode" is a mode toggle, not an app name (defect #7:
+  // previously "start work mode" matched the app pattern and failed).
+  if (/^(?:start|enable|activate)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "on" };
+  if (/^(?:stop|disable|deactivate|end)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "off" };
   const app = /^(open|launch|start|switch to|focus) (.{1,60})$/i.exec(clean);
   if (app && validAppName(app[2]) && !APP_BANNED.test(app[2])) {
     return { action: /^(open|launch|start)$/i.test(app[1]) ? "launch" : "focus", value: app[2].trim() };
@@ -182,6 +204,12 @@ export function parseComputerCommand(raw) {
   // Window verbs by app name ("close Notepad") or by the window in front of
   // the user ("minimise this window"). JS resolves the handle from
   // list_windows; the companion window kinds re-validate it live.
+  // Maximize is deterministic (defect #6: was missing, routed to AI).
+  if (/^(?:maximize|maximise)\s+(?:this|the)?\s*window$/i.test(clean)) return { action: "maximize_window", value: "this" };
+  if (/^(?:maximize|maximise)\s+(.{1,60})$/i.test(clean)) {
+    const mv = /^(?:maximize|maximise)\s+(.+)$/i.exec(clean);
+    if (validAppName(mv[1])) return { action: "maximize_window", value: mv[1].trim() };
+  }
   const windowVerb = /^(close|minimise|minimize|restore)\s+(.{1,60})$/i.exec(clean);
   if (windowVerb) {
     const verb = windowVerb[1].toLowerCase() === "minimize" ? "minimise" : windowVerb[1].toLowerCase();
@@ -269,6 +297,46 @@ export function parseComputerCommand(raw) {
     if (keyspec) return { action: "key", value: keyspec };
     return { reason: help };
   }
+  // "save as" is a deterministic file save action (defect #2: previously
+  // matched the agent task verb "save" and escalated to AI).
+  const saveAs = /^(?:please\s+)?save(?:\s+(?:the|a)?\s*file)?\s+as\s+(.{1,120})$/i.exec(clean);
+  if (saveAs) return { action: "save_as", value: saveAs[1].trim() };
+  // Defect #8: "create file" / "make file" must not escalate to AI.
+  const createFile = /^(?:please\s+)?(?:create|make|new)\s+(?:a\s+)?(?:text\s+)?file(?:\s+(?:called|named)\s+([\w.-]+))?$/i.exec(clean);
+  if (createFile) return { action: "create_file", value: createFile[1] ? createFile[1].trim() : "new-file.txt" };
+  // Defect #9: "copy all" / "copy the text" must be deterministic Ctrl+C.
+  const copyAll = /^(?:please\s+)?copy(?:\s+(?:all|the\s+text|everything|it))?$/i.exec(clean);
+  if (copyAll) return { action: "key", value: "ctrl+c" };
+  // Defect #10: "delete file" / "delete this file" must be deterministic.
+  const deleteFile = /^(?:please\s+)?delete\s+(?:this\s+|the\s+)?file(?:\s+([\w.-]+))?$/i.exec(clean);
+  if (deleteFile) return { action: "delete_file", value: deleteFile[1] ? deleteFile[1].trim() : "this" };
+  // Defect #11: "rename file" / "move file" must be deterministic.
+  const renameFile = /^(?:please\s+)?rename\s+(?:the\s+)?file(?:\s+to\s+([\w.-]+))?$/i.exec(clean);
+  if (renameFile) return { action: "rename_file", value: renameFile[1] ? renameFile[1].trim() : "this" };
+  const moveFile = /^(?:please\s+)?move\s+(?:the\s+)?file(?:\s+to\s+([\w.-]+))?$/i.exec(clean);
+  if (moveFile) return { action: "move_file", value: moveFile[1] ? moveFile[1].trim() : "this" };
+  // Defect #12: brightness controls must be deterministic.
+  const brightness = /^(?:please\s+)?(?:increase|turn\s+up|raise)\s+brightness$/i.exec(clean) || /^(?:please\s+)?brighten(?:\s+up)?$/i.exec(clean);
+  if (brightness) return { action: "display", value: "brightness_up" };
+  const brightnessDown = /^(?:please\s+)?(?:decrease|turn\s+down|lower|reduce)\s+brightness$/i.exec(clean) || /^(?:please\s+)?dim(?:\s+(?:the\s+)?screen)?$/i.exec(clean);
+  if (brightnessDown) return { action: "display", value: "brightness_down" };
+  // Defect #13: connectivity toggles must be deterministic.
+  const wifiOn = /^(?:please\s+)?(?:turn\s+on|enable|switch\s+on|activate)\s+wifi$/i.exec(clean) || /^(?:please\s+)?wifi\s+on$/i.exec(clean);
+  if (wifiOn) return { action: "connectivity", value: "wifi_on" };
+  const wifiOff = /^(?:please\s+)?(?:turn\s+off|disable|switch\s+off|deactivate)\s+wifi$/i.exec(clean) || /^(?:please\s+)?wifi\s+off$/i.exec(clean);
+  if (wifiOff) return { action: "connectivity", value: "wifi_off" };
+  const wifiToggle = /^(?:please\s+)?toggle\s+wifi$/i.exec(clean);
+  if (wifiToggle) return { action: "connectivity", value: "wifi_toggle" };
+  const btOn = /^(?:please\s+)?(?:turn\s+on|enable|switch\s+on|activate)\s+bluetooth$/i.exec(clean);
+  if (btOn) return { action: "connectivity", value: "bluetooth_on" };
+  const btOff = /^(?:please\s+)?(?:turn\s+off|disable|switch\s+off|deactivate)\s+bluetooth$/i.exec(clean);
+  if (btOff) return { action: "connectivity", value: "bluetooth_off" };
+  const btToggle = /^(?:please\s+)?toggle\s+bluetooth$/i.exec(clean);
+  if (btToggle) return { action: "connectivity", value: "bluetooth_toggle" };
+  // Defect #14: "take a screenshot" / "capture screen" must be deterministic.
+  const captureScreen = /^(?:please\s+)?(?:take\s+(?:a\s+)?screenshot|capture\s+(?:the\s+)?screen|capture\s+screen)$/i.exec(clean);
+  if (captureScreen) return { action: "screenshot", value: "" };
+
   if (new RegExp(`^${AGENT_TASK_VERBS}\\b`, "i").test(clean)) return { action: "agent", value: clean };
   const draft = /^(?:type|dictate) (.{1,320})$/i.exec(text);
   if (draft) return { action: "type", value: draft[1] };

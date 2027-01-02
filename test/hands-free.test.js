@@ -54,6 +54,72 @@ test("window verbs and running-apps listing parse deterministically", () => {
   assert.deepEqual(parse("show running apps"), { action: "list_windows", value: "" });
   assert.deepEqual(parse("what is open"), { action: "list_windows", value: "" });
 });
+test("defect #6: maximize this window is deterministic, not AI", () => {
+  assert.deepEqual(parse("maximize this window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximize the window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximise this window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximize Notepad"), { action: "maximize_window", value: "Notepad" });
+});
+test("defect #7: start work mode is a mode toggle, not an app name", () => {
+  assert.deepEqual(parse("start work mode"), { action: "work_mode", value: "on" });
+  assert.deepEqual(parse("enable work mode"), { action: "work_mode", value: "on" });
+  assert.deepEqual(parse("stop work mode"), { action: "work_mode", value: "off" });
+  assert.deepEqual(parse("disable work mode"), { action: "work_mode", value: "off" });
+});
+test("defect #1: create a folder is deterministic, not AI", () => {
+  assert.deepEqual(parse("create a folder"), { action: "create_folder", value: "New Folder" });
+  assert.deepEqual(parse("make a folder"), { action: "create_folder", value: "New Folder" });
+  assert.deepEqual(parse("create a folder called Reports"), { action: "create_folder", value: "Reports" });
+  assert.deepEqual(parse("make a folder named Designs"), { action: "create_folder", value: "Designs" });
+});
+test("defect #2: save as is deterministic, not AI", () => {
+  assert.deepEqual(parse("save as report.txt"), { action: "save_as", value: "report.txt" });
+  assert.deepEqual(parse("save the file as notes.md"), { action: "save_as", value: "notes.md" });
+  assert.deepEqual(parse("save as demo"), { action: "save_as", value: "demo" });
+});
+test("defect #3: open Chrome/Edge/Firefox and search is deterministic", () => {
+  assert.deepEqual(parse("open Chrome and search for python tutorials"), { action: "search", value: "python tutorials", browser: "chrome" });
+  assert.deepEqual(parse("open Edge and search for news"), { action: "search", value: "news", browser: "edge" });
+  assert.deepEqual(parse("open Firefox and search for docs"), { action: "search", value: "docs", browser: "firefox" });
+});
+test("defect #8: create/make file is deterministic, not AI", () => {
+  assert.deepEqual(parse("create file"), { action: "create_file", value: "new-file.txt" });
+  assert.deepEqual(parse("make file"), { action: "create_file", value: "new-file.txt" });
+  assert.deepEqual(parse("create a file called report.txt"), { action: "create_file", value: "report.txt" });
+});
+test("defect #9: copy all/the text is deterministic Ctrl+C", () => {
+  assert.deepEqual(parse("copy all"), { action: "key", value: "ctrl+c" });
+  assert.deepEqual(parse("copy the text"), { action: "key", value: "ctrl+c" });
+  assert.deepEqual(parse("copy everything"), { action: "key", value: "ctrl+c" });
+});
+test("defect #10: delete file is deterministic, not AI", () => {
+  assert.deepEqual(parse("delete this file"), { action: "delete_file", value: "this" });
+  assert.deepEqual(parse("delete file report.txt"), { action: "delete_file", value: "report.txt" });
+});
+test("defect #11: rename and move file are deterministic, not AI", () => {
+  assert.deepEqual(parse("rename file"), { action: "rename_file", value: "this" });
+  assert.deepEqual(parse("rename the file to newname.txt"), { action: "rename_file", value: "newname.txt" });
+  assert.deepEqual(parse("move file"), { action: "move_file", value: "this" });
+  assert.deepEqual(parse("move the file to folder"), { action: "move_file", value: "folder" });
+});
+test("defect #12: brightness controls are deterministic", () => {
+  assert.deepEqual(parse("increase brightness"), { action: "display", value: "brightness_up" });
+  assert.deepEqual(parse("turn up brightness"), { action: "display", value: "brightness_up" });
+  assert.deepEqual(parse("decrease brightness"), { action: "display", value: "brightness_down" });
+  assert.deepEqual(parse("dim the screen"), { action: "display", value: "brightness_down" });
+});
+test("defect #13: wifi/bluetooth toggles are deterministic", () => {
+  assert.deepEqual(parse("turn on wifi"), { action: "connectivity", value: "wifi_on" });
+  assert.deepEqual(parse("turn off wifi"), { action: "connectivity", value: "wifi_off" });
+  assert.deepEqual(parse("toggle wifi"), { action: "connectivity", value: "wifi_toggle" });
+  assert.deepEqual(parse("turn on bluetooth"), { action: "connectivity", value: "bluetooth_on" });
+  assert.deepEqual(parse("turn off bluetooth"), { action: "connectivity", value: "bluetooth_off" });
+  assert.deepEqual(parse("toggle bluetooth"), { action: "connectivity", value: "bluetooth_toggle" });
+});
+test("defect #14: take screenshot / capture screen is deterministic", () => {
+  assert.deepEqual(parse("take a screenshot"), { action: "screenshot", value: "" });
+  assert.deepEqual(parse("capture screen"), { action: "screenshot", value: "" });
+});
 test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
   assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
   assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });
