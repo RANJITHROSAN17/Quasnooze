@@ -39,9 +39,6 @@ const { saveTask, remember, addReminder, saveWorkflowsState } = await import(`${
 const { writeAndVerify } = await import(`${root}/src/file-integrity.js`);
 
 const write = (name, content) => writeFileSync(join(workspace, name), content, "utf8");
-const read = (name) => {
-  try { return readFileSync(join(workspace, name), "utf8"); } catch { return null; }
-};
 
 /* ─────────────────────────── scenario catalogue ───────────────────────────
  * Each scenario describes a tool claim and the world state set up before the
