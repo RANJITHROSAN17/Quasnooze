@@ -134,6 +134,8 @@ export function parseComputerCommand(raw) {
   // privacy screen's address term).
   const addrBar = typeof raw === "string" ? raw.trim().replace(/^please\s+/i, "").replace(/[.!?]$/, "").toLowerCase() : "";
   if (addrBar === "focus address bar" || addrBar === "address bar" || addrBar === "clear address bar") return { action: "key", value: "ctrl+l" };
+  const colonMacro = /^(?:please\s+)?(?:macro|routine|sequence|workflow):\s+([a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+){0,4})$/i.exec(addrBar);
+  if (colonMacro) return { action: "run_macro", value: colonMacro[1].trim() };
   if (typeof raw !== "string" || raw.length > 512 || sensitive.test(raw.normalize("NFKC"))) {
     return { reason: "Private or unsupported input. Nothing was sent." };
   }
@@ -406,6 +408,23 @@ export function parseComputerCommand(raw) {
   // Display: dark mode
   if (/^(?:please\s+)?(?:turn\s+on|enable)\s+dark\s+mode$/i.test(clean)) return { action: "display", value: "dark_mode_on" };
   if (/^(?:please\s+)?(?:turn\s+off|disable)\s+dark\s+mode$/i.test(clean)) return { action: "display", value: "dark_mode_off" };
+
+  // === BATCH 4: Deterministic multi-step automation (macro/routine triggers) ===
+  // "run [the] <name> macro/routine/sequence/workflow" — routes to the macro
+  // engine for exact-phrase matching. The macro engine validates and executes
+  // owner-written steps; no AI involvement in argument selection.
+  // Bare "run [the/my] macro" — no name, routes to macro list for selection
+  if (/^(?:please\s+)?(?:run|execute|start|do)(?:\s+(?:the|my))?\s+(macro|routine|sequence|workflow|script)$/i.test(clean))
+    return { action: "run_macro", value: "" };
+  // "run [the] macro <name>" — macro first, then name (checked first so
+  // "run macro morning routine" doesn't capture "macro morning")
+  const macroFirst = /^(?:please\s+)?(?:run|execute|start|do)(?:\s+(?:the|my))?\s+macro\s+([a-zA-Z0-9_][a-zA-Z0-9_ -]*)$/i.exec(clean);
+  if (macroFirst) return { action: "run_macro", value: macroFirst[1].trim() };
+  const macroMatch = /^(?:please\s+)?(?:run|execute|start|do)(?:\s+(?:the|my))?\s+([a-zA-Z0-9_][a-zA-Z0-9_ -]*?)\s+(macro|routine|sequence|workflow|script)$/i.exec(clean);
+  if (macroMatch) return { action: "run_macro", value: macroMatch[1].trim() };
+  // "macro: <name>" or "routine: <name>" — colon prefix form
+  const colonPrefix = /^(?:please\s+)?(?:macro|routine|sequence|workflow):\s+([a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+){0,4})$/i.exec(clean);
+  if (colonPrefix) return { action: "run_macro", value: colonPrefix[1].trim() };
 
   if (new RegExp(`^${AGENT_TASK_VERBS}\\b`, "i").test(clean)) return { action: "agent", value: clean };
   const draft = /^(?:type|dictate) (.{1,320})$/i.exec(text);

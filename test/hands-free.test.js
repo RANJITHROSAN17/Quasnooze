@@ -173,6 +173,19 @@ test("batch 3: power and display controls are deterministic", () => {
   assert.deepEqual(parse("turn on dark mode"), { action: "display", value: "dark_mode_on" });
   assert.deepEqual(parse("turn off dark mode"), { action: "display", value: "dark_mode_off" });
 });
+test("batch 4: macro/routine triggers are deterministic, not AI", () => {
+  assert.deepEqual(parse("run morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("run the morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("execute the morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("run my macro"), { action: "run_macro", value: "" });
+  assert.deepEqual(parse("run the macro"), { action: "run_macro", value: "" });
+  assert.deepEqual(parse("execute the daily workflow"), { action: "run_macro", value: "daily" });
+  assert.deepEqual(parse("run the daily sequence"), { action: "run_macro", value: "daily" });
+  assert.deepEqual(parse("macro: morning routine"), { action: "run_macro", value: "morning routine" });
+  assert.deepEqual(parse("routine: daily setup"), { action: "run_macro", value: "daily setup" });
+  assert.deepEqual(parse("run macro morning routine"), { action: "run_macro", value: "morning routine" });
+  assert.deepEqual(parse("do the report routine"), { action: "run_macro", value: "report" });
+});
 test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
   assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
   assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });
