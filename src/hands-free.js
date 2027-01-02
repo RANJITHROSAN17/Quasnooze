@@ -142,9 +142,9 @@ export function parseComputerCommand(raw) {
   const text = raw.trim().replace(/^please\s+/i, "");
   if (/^(?:help|commands)[.!?]?$/i.test(text)) return { reason: help };
   const clean = text.replace(/[.!?]$/, "");
-  const scroll = /^scroll (up|down)(?:\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:\s+times?)?)?$/i.exec(clean);
+  const scroll = /^scroll (up|down)(?:\s+(twice|thrice|\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:\s+times?)?)?$/i.exec(clean);
   if (scroll) {
-    const count = scroll[2] ? (/^\d+$/.test(scroll[2]) ? Number(scroll[2]) : COUNT_WORDS[scroll[2].toLowerCase()]) : 1;
+    const count = scroll[2] ? (/^\d+$/.test(scroll[2]) ? Number(scroll[2]) : ({ twice: 2, thrice: 3 }[scroll[2].toLowerCase()] ?? COUNT_WORDS[scroll[2].toLowerCase()])) : 1;
     if (Number.isInteger(count) && count >= 1 && count <= 10) {
       const dir = scroll[1].toLowerCase();
       return { action: "scroll", value: count > 1 ? `${dir}*${count}` : dir };

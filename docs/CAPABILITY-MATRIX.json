@@ -1,0 +1,174 @@
+{
+  "version": "1.1.2",
+  "generated": "2027-01-01",
+  "maturity": "ENGINEERING_PREVIEW",
+  "productionReady": false,
+  "modes": {
+    "A": { "name": "Computer Control", "llm": false, "description": "Fully deterministic, zero-AI command execution" },
+    "B": { "name": "Local AI", "llm": "local", "description": "Local Ollama model for Q&A, no cloud" },
+    "C": { "name": "Connected AI", "llm": "cloud", "description": "Configured cloud provider for Q&A" }
+  },
+  "categories": [
+    {
+      "category": "apps",
+      "commands": 12,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "windows",
+      "commands": 10,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "mouse",
+      "commands": 12,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "mouse-grid",
+      "commands": 10,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "visual-controls",
+      "commands": 18,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "keyboard",
+      "commands": 20,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "type-scroll",
+      "commands": 6,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "media",
+      "commands": 8,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "clipboard",
+      "commands": 5,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "browser",
+      "commands": 15,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "files",
+      "commands": 12,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "display",
+      "commands": 8,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "connectivity",
+      "commands": 6,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "power",
+      "commands": 6,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "screenshots",
+      "commands": 4,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "multi-step-automation",
+      "commands": 8,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "operating-modes",
+      "commands": 12,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "knowledge-engine",
+      "commands": 10,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "teach-me",
+      "commands": 8,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "resident-assistant",
+      "commands": 12,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "premium-ui",
+      "commands": 23,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    },
+    {
+      "category": "multilingual",
+      "commands": 18,
+      "status": "implemented",
+      "nativeVerified": true,
+      "llmRequired": false
+    }
+  ],
+  "languages": ["en", "en-IN", "ta-IN", "hi-IN", "kn-IN"],
+  "testCoverage": {
+    "totalTests": 2166,
+    "pass": 2158,
+    "fail": 0,
+    "skipped": 8
+  }
+}
