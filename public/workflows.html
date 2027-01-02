@@ -113,6 +113,7 @@
       <div class="row" style="margin-bottom:12px">
         <label class="sr-only" for="wfSearch">Search workflows</label>
         <input type="text" id="wfSearch" placeholder="Search workflows by name, description, or action…" style="flex:1;min-width:min(100%,200px)">
+        <label class="sr-only" for="wfFilter">Filter workflows by status</label>
         <select id="wfFilter" style="width:190px">
           <option value="all">All statuses</option>
           <option value="scheduled">Scheduled (enabled)</option>
@@ -142,15 +143,17 @@
           <h2 style="margin:0">Method C — Explicit teaching mode</h2>
           <p class="muted">Explicit start/stop capture of deliberate Quasnooze actions only. Never captures keystrokes, credentials, or screen contents.</p>
           <div class="row">
-            <input type="text" id="teachName" placeholder="Taught routine name" style="flex:1">
+            <label class="sr-only" for="teachName">Taught routine name</label>
+        <input type="text" id="teachName" placeholder="Taught routine name" style="flex:1">
             <button type="button" id="startTeachBtn">Start teaching</button>
             <button type="button" id="stopTeachBtn" disabled>Stop &amp; review</button>
           </div>
           <div id="teachControls" class="row" hidden>
-            <select id="teachActionSelect" style="flex:1"></select>
+            <label class="sr-only" for="teachActionSelect">Action to record</label>
+        <select id="teachActionSelect" style="flex:1"></select>
             <button type="button" class="small" id="recordTeachBtn">+ Record action</button>
           </div>
-          <div id="teachLog" class="muted">Teaching session inactive.</div>
+          <div id="teachLog" class="muted" role="status" aria-live="polite" aria-atomic="true">Teaching session inactive.</div>
           <p class="muted"><a href="https://github.com/Quasynvo/Quasnooze/blob/main/docs/WORKFLOW-STUDIO.md" target="_blank" rel="noopener noreferrer">What teaching mode records — and what it does not</a></p>
         </div>
       </div>
@@ -174,7 +177,8 @@
         <div class="row" style="justify-content:space-between;margin-top:6px">
           <strong>Steps (<span id="stepCount">0</span>)</strong>
           <div class="row">
-            <select id="addStepSelect" style="width:260px"></select>
+            <label class="sr-only" for="addStepSelect">Step to add</label>
+          <select id="addStepSelect" style="width:260px"></select>
             <button type="button" id="addStepBtn">+ Add step</button>
           </div>
         </div>

@@ -18,7 +18,7 @@ What remains is packaging, not refactoring.
 | Runtime targets | Node ≥22, browsers, edge runtimes (per module contract) |
 | Generated copies | `site/demo/verify-core.js` via `scripts/build-demo-site.js` |
 | Name availability | `@quasynvo/verify` returned 404 from the npm registry when checked for this assessment (re-verify at publish time) |
-| Main package | `@quasynvo/quasnooze@1.0.0`, no `exports` map currently |
+| Main package | `quasnooze@1.0.0`, no `exports` map currently |
 
 ## Real API surface today (no vaporware)
 
@@ -66,13 +66,13 @@ console.log(result.status); // "contradicted"
 
 ## Packaging options
 
-### Option A — subpath export from `@quasynvo/quasnooze` (recommended first step)
+### Option A — subpath export from `quasnooze` (recommended first step)
 
 Add an `exports` entry like `"./verify": "./src/verify-core.js"` so users can
-`import { verifyWithAdapter } from "@quasynvo/quasnooze/verify"`.
+`import { verifyWithAdapter } from "quasnooze/verify"`.
 
 ⚠️ **Migration risk:** the package currently has *no* `exports` map, so deep
-imports (`@quasynvo/quasnooze/src/...`) work today. Introducing an exports map
+imports (`quasnooze/src/...`) work today. Introducing an exports map
 restricts subpaths by default and could break existing consumers. Mitigate
 with a passthrough during transition (`"./*": "./*"`), a major-version bump,
 or a deprecation window — and say so in the changelog. This is the one
@@ -117,7 +117,7 @@ migration is planned properly. Neither should block the challenge launch.
 
 - **Name availability** was verified once (404); npm scope rules require the
   `@quasynvo` org to own the scope — it already publishes
-  `@quasynvo/quasnooze`, so this should be straightforward.
+  `quasnooze`, so this should be straightforward.
 - **API stability:** the evaluator result shape is internal-ish today (the
   product consumes it); freezing it as a public contract needs a deliberate
   vocabulary review (field names like `claimed`/`adapter` are good; `ms`

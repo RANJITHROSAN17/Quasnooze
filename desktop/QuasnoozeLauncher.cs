@@ -340,6 +340,12 @@ namespace QuasnoozeLauncher
                 var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/health");
                 req.Timeout = 1500;
                 req.ReadWriteTimeout = 1500;
+                // Include the desktop auth key so the health check passes
+                // when the server is running in desktop mode with a generated key.
+                if (!string.IsNullOrEmpty(_desktopKey))
+                {
+                    req.Headers["x-quasnooze-key"] = _desktopKey;
+                }
                 using (var res = (HttpWebResponse)req.GetResponse())
                 {
                     if ((int)res.StatusCode != 200) return false;

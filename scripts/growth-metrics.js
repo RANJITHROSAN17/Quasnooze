@@ -7,14 +7,14 @@
  *   node scripts/growth-metrics.js --week-of=2027-01-04 --referrer="Show HN" --note="launch week"
  *
  * Sources: GitHub REST (stars / subscribers / forks) and the npm registry
- * downloads API (last-week installs for @quasynvo/quasnooze). Set
+ * downloads API (last-week installs for quasnooze). Set
  * GH_TOKEN or GITHUB_TOKEN to raise the GitHub rate limit. A failed
  * fetch fails loudly — a guessed row is worse than no row.
  */
 import { pathToFileURL } from "node:url";
 
 const REPO = "Quasynvo/Quasnooze";
-const NPM_PACKAGE = "@quasynvo/quasnooze";
+const NPM_PACKAGE = "quasnooze";
 
 function cell(value) {
   return value === null || value === undefined || value === "" ? "—" : String(value);

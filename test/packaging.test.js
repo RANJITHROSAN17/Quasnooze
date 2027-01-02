@@ -7,7 +7,7 @@ import { verifyPackagingTemplates } from "../scripts/verify-packaging.js";
 test("#338: Homebrew & WinGet templates match package.json version and stay honestly not release-ready with placeholders", () => {
   const report = verifyPackagingTemplates();
   assert.equal(report.ok, true);
-  assert.equal(report.version, "1.0.0");
+  assert.equal(report.version, "1.1.1");
   assert.deepEqual(report.errors, []);
   assert.equal(report.placeholders.homebrew, true);
   assert.equal(report.placeholders.winget, true);

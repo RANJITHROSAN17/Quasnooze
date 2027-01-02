@@ -104,7 +104,7 @@ Each feature is **Practical · Data-Backed · Problem-Focused · Feasible · Imp
 
 | # | Feature | Performance Contract | Issue | Depends on |
 |---|---|---|---|---|
-| F01 | **Ship v1.0: GitHub release + npm publish + one-command demo** — `npx @quasynvo/quasnooze demo`, 60s demo video, awesome-list submissions, launch post using the 30-second pitch | First install → running panel **< 60 s** on clean machine; demo works offline with no keys | [#202](https://github.com/Quasynvo/Quasnooze/issues/202) | — |
+| F01 | **Ship v1.0: GitHub release + npm publish + one-command demo** — `npx quasnooze demo`, 60s demo video, awesome-list submissions, launch post using the 30-second pitch | First install → running panel **< 60 s** on clean machine; demo works offline with no keys | [#202](https://github.com/Quasynvo/Quasnooze/issues/202) | — |
 | F02 | **Docs map + 5-minute quickstart** — 1-page index over the 45 docs, archive stale pages, "running assistant in < 5 min" path | New visitor reaches a running assistant **< 5 min** without reading 9k lines; zero broken links in CI | *folded into #202 acceptance* | F01 |
 
 ### Phase 1 — Speed moat (brain)
@@ -162,7 +162,7 @@ Each feature is **Practical · Data-Backed · Problem-Focused · Feasible · Imp
 1. **Problem (20 s):** "Cloud assistants act with no proof. Local assistants act with no permission model. Nobody does both."
 2. **Analysis (40 s):** "12 dimensions vs 14 rivals: we lead on permission + honest failure, last on latency and reach. Evals: 31/31 routing, 0/28 wrong, 4.3 ms p50, 20/20 faults caught — and 70% on numbers, published."
 3. **Solution (40 s):** "Four moats: ship the package, adaptive brain, full-duplex local voice, and the conversation→verified-skill compiler nobody else has — all under public contracts."
-4. **Close (20 s):** "Local by default. Permission-first. Verified, not just 'done'. `npx @quasynvo/quasnooze demo` — real panel, canned brain, two seconds."
+4. **Close (20 s):** "Local by default. Permission-first. Verified, not just 'done'. `npx quasnooze demo` — real panel, canned brain, two seconds."
 
 **Q&A prep:**
 - **Key numbers:** 1,014 tests · 21/21 audit · 4.3 ms p50 · 31/31 + 0/28 · 20/20 · 70% numbers · 14★.

@@ -1574,9 +1574,6 @@ export function createWorkflowEngine({
         }
 
         // Durable pre-side-effect checkpoint strictly before consequential steps.
-        // Read-only steps update in-memory state and flush at the next consequential
-        // step, approval pause, or terminal state — eliminating redundant fsyncs
-        // without weakening crash-safety for any side-effecting operation.
         exec.checkpoint = {
           nextIndex: i,
           inFlightStep: { stepId: step.id, action: step.action, startedAt: new Date().toISOString() },

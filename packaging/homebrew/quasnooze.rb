@@ -5,7 +5,7 @@
 class Quasnooze < Formula
   desc "Local-first personal AI assistant with visible permissions and read-back verification"
   homepage "https://github.com/Quasynvo/Quasnooze"
-  url "https://registry.npmjs.org/@quasynvo/quasnooze/-/quasnooze-1.0.0.tgz"
+  url "https://registry.npmjs.org/quasnooze/-/quasnooze-1.1.1.tgz"
   sha256 "PLACEHOLDER_SHA256_UPDATE_ON_SIGNED_RELEASE"
   license "MIT"
 

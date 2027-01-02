@@ -9,8 +9,8 @@ real URL exists (see [DISTRIBUTION-DRAFTS.md](DISTRIBUTION-DRAFTS.md) and
 Links used below:
 
 - Repo: `https://github.com/Quasynvo/Quasnooze`
-- No-install scripted demo: `https://quasynvo.github.io/Quasnooze/demo/`
-- Install: `npm install -g @quasynvo/quasnooze`
+- No-install scripted demo: `https://ranjithrosan17.github.io/Quasnooze/demo/`
+- Install: `npm install -g quasnooze`
 
 ---
 
@@ -33,7 +33,7 @@ independent read-back after every action and labels the result Verified,
 Contradicted or Unverified. There's a fault-injection proof you can run
 with no model installed:
 
-    npm install -g @quasynvo/quasnooze
+    npm install -g quasnooze
     quasnooze verify
 
 It injects 20 dishonest-tool scenarios — a write that silently never
@@ -53,7 +53,7 @@ control; physical-microphone acceptance hasn't been run on hardware yet,
 so those numbers are withheld rather than invented.
 
 Scripted browser demo (no install, labelled as scripted):
-https://quasynvo.github.io/Quasnooze/demo/
+https://ranjithrosan17.github.io/Quasnooze/demo/
 
 Happy to answer anything — especially hostile questions about the
 read-back design, which is the part I'd most like stress-tested.
@@ -82,7 +82,7 @@ you. `quasnooze verify` injects 20 lying-tool faults (dropped writes,
 2+2=5, truncation…) — 20/20 classified correctly, 0 silent
 wrong-successes, and it runs with no model at all:
 
-    npm install -g @quasynvo/quasnooze && quasnooze verify
+    npm install -g quasnooze && quasnooze verify
 
 Also: approval previews for anything state-changing (voice "yes" can't
 approve), cited local document search, reminders/schedules on disk,
@@ -126,7 +126,7 @@ Two guardrails define it:
    labelled Verified / Contradicted / Unverified. `quasnooze verify`
    demonstrates the labelled cases with injected faults.
 
-    npm install -g @quasynvo/quasnooze
+    npm install -g quasnooze
     quasnooze verify   # no model needed for this step
 
 Honest limits: it's an engineering preview; state is plaintext by
@@ -192,7 +192,7 @@ independent read-back isn't possible.
 
 2/ The proof runs with no model installed:
 
-   npm install -g @quasynvo/quasnooze
+   npm install -g quasnooze
    quasnooze verify
 
    20 injected faults — dropped writes, corrupted sums, truncation.
@@ -239,7 +239,7 @@ questions on camera if useful — full disclosure of any access in your
 description, your call entirely.
 
 Repo: https://github.com/Quasynvo/Quasnooze
-Demo (scripted, labelled): https://quasynvo.github.io/Quasnooze/demo/
+Demo (scripted, labelled): https://ranjithrosan17.github.io/Quasnooze/demo/
 
 No pitch deck, no asks beyond an honest look.
 ```
@@ -277,9 +277,9 @@ runs, it reads the result back and labels it **Verified**,
 **Contradicted**, or **Unverified** instead of trusting the tool's claim.
 
 Quick links:
-- Try it: `npm install -g @quasynvo/quasnooze` then `quasnooze verify`
+- Try it: `npm install -g quasnooze` then `quasnooze verify`
   (no model needed)
-- Scripted demo: https://quasynvo.github.io/Quasnooze/demo/
+- Scripted demo: https://ranjithrosan17.github.io/Quasnooze/demo/
 - Docs: README → Start here / User guide / Results
 
 What belongs where:

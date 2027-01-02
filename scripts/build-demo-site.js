@@ -155,11 +155,11 @@ function rewrite(html, page) {
 
   const head = [
     `<meta name="description" content="${page.description}" />`,
-    `<link rel="canonical" href="https://quasynvo.github.io/Quasnooze/demo/${page.to === "index.html" ? "" : page.to}" />`,
+    `<link rel="canonical" href="https://ranjithrosan17.github.io/Quasnooze/demo/${page.to === "index.html" ? "" : page.to}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${page.title}" />`,
     `<meta property="og:description" content="${page.description}" />`,
-    `<meta property="og:image" content="https://quasynvo.github.io/Quasnooze/og-image.png" />`,
+    `<meta property="og:image" content="https://ranjithrosan17.github.io/Quasnooze/og-image.png" />`,
   ].join("\n    ");
   html = html.replace("</head>", `    ${head}\n  </head>`);
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`);

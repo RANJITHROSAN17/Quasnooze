@@ -11,7 +11,7 @@ test("every preset resolves to a known transport with an endpoint", () => {
   for (const [id, preset] of Object.entries(PROVIDER_PRESETS)) {
     const resolved = resolveProvider(id, {});
     assert.equal(resolved.preset, id);
-    assert.ok(["ollama", "openai", "mock", "cli"].includes(resolved.transport), id);
+    assert.ok(["ollama", "openai", "anthropic", "gemini", "mock", "cli"].includes(resolved.transport), id);
     if (preset.transport === "openai") assert.match(resolved.baseUrl, /^https?:\/\//, id);
     if (preset.transport === "cli") { assert.equal(resolved.baseUrl, "", id); assert.ok(resolved.cliPreset?.binary, id); }
   }
@@ -30,7 +30,7 @@ test("cloud presets read their own key first, then the shared OpenAI key", () =>
   assert.equal(resolveProvider("groq", { GROQ_API_KEY: "gsk_own" }).key, "gsk_own");
   assert.equal(resolveProvider("groq", { OPENAI_API_KEY: "sk_shared" }).key, "sk_shared");
   assert.equal(resolveProvider("gemini", { GOOGLE_API_KEY: "goog" }).key, "goog");
-  assert.equal(resolveProvider("anthropic", { ANTHROPIC_API_KEY: "sk-ant" }).baseUrl, "https://api.anthropic.com/v1");
+  assert.equal(resolveProvider("anthropic", { ANTHROPIC_API_KEY: "sk-ant" }).baseUrl, "https://api.anthropic.com");
 });
 
 test("explicit OpenAI-compatible overrides always win over preset defaults", () => {
@@ -60,7 +60,7 @@ test("OpenRouter attribution headers identify Quasnooze, only on OpenRouter host
   // HTTP-Referer is the required identity header: without it OpenRouter
   // attributes usage to nobody and the app never enters the rankings.
   assert.equal(headers["HTTP-Referer"], OPENROUTER_APP_URL);
-  assert.match(headers["HTTP-Referer"], /^https:\/\//);
+  assert.equal(headers["HTTP-Referer"], "https://ranjithrosan17.github.io/Quasnooze/");
   assert.equal(headers["X-OpenRouter-Title"], "Quasnooze");
   assert.match(headers["X-OpenRouter-Categories"], /\bpersonal-agent\b/);
   assert.equal(isOpenRouterBaseUrl("https://openrouter.ai/api/v1"), true);

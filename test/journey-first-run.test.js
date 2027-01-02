@@ -94,7 +94,7 @@ test("update check reports available, current, unreachable and malformed — and
   const available = await checkForUpdate({ current: "1.0.0", gitPresent: false, fetchImpl: stubFetch({ version: "1.1.0" }) });
   assert.equal(available.status, "update-available");
   assert.equal(available.latest, "1.1.0");
-  assert.equal(available.upgradeCommand, "npm install -g @quasynvo/quasnooze@latest");
+  assert.equal(available.upgradeCommand, "npm install -g quasnooze@latest");
 
   const current = await checkForUpdate({ current: "1.1.0", gitPresent: true, fetchImpl: stubFetch({ version: "1.1.0" }) });
   assert.equal(current.status, "up-to-date");
@@ -112,7 +112,7 @@ test("update check reports available, current, unreachable and malformed — and
   assert.equal(malformed.status, "bad-response");
 
   assert.equal(upgradeCommandFor({ gitPresent: true }), "git pull && npm install");
-  assert.equal(upgradeCommandFor({ gitPresent: false }), "npm install -g @quasynvo/quasnooze@latest");
+  assert.equal(upgradeCommandFor({ gitPresent: false }), "npm install -g quasnooze@latest");
 });
 
 /* ─────────────── doctor without .env: environment, not a bail ───────────── */

@@ -40,10 +40,12 @@ export const PRICES = Object.freeze({
   "o3-mini": { in: 1.1, out: 4.4 },
   "claude-3-5-haiku": { in: 0.8, out: 4 },
   "claude-sonnet-4": { in: 3, out: 15 },
+  "claude-sonnet-4-5": { in: 3, out: 15 },
   "claude-opus-4": { in: 15, out: 75 },
   "deepseek-chat": { in: 0.27, out: 1.1 },
   "gemini-1.5-flash": { in: 0.075, out: 0.3 },
   "gemini-2.0-flash": { in: 0.1, out: 0.4 },
+  "gemini-2.5-flash": { in: 0.3, out: 2.5 },
 });
 
 /** A local model runs on your own hardware: no per-token price exists. */

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://quasynvo.github.io/Quasnooze/sitemap.xml
+Sitemap: https://ranjithrosan17.github.io/Quasnooze/sitemap.xml

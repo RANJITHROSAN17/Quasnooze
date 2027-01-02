@@ -9,7 +9,7 @@ if the app does not produce the beat, re-record honestly.
 ## Before REC
 
 ```text
-Terminal 1:  npm install -g @quasynvo/quasnooze   (or fresh checkout)
+Terminal 1:  npm install -g quasnooze   (or fresh checkout)
 Terminal 1:  quasnooze verify        → expect "20/20 correct · 0 silent wrong-successes"
 App:         quasnooze               (local Ollama model pulled, or deterministic demo path)
 Workspace:   empty throwaway folder `demo-recording/` — no personal files

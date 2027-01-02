@@ -7,7 +7,7 @@ around it.
 
 ## Status
 
-- **npm:** `@quasynvo/quasnooze@1.0.0` is **published** (2026-12-28;
+- **npm:** `quasnooze@1.0.0` is **published** (2026-12-28;
   `latest` dist-tag, provenance attestation attached on the registry).
   The first publish used a granular bypass-2FA token and arrived as a
   staged release a maintainer approved on npmjs.com; publishing has since
@@ -44,7 +44,7 @@ around it.
 5. **After each publish,** verify from a clean directory:
 
    ```bash
-   npm install -g @quasynvo/quasnooze   # or: npx @quasynvo/quasnooze ...
+   npm install -g quasnooze   # or: npx quasnooze ...
    quasnooze verify        # 20/20 fault-injection proof, no model needed
    quasnooze verify-mcp    # standalone verifier MCP server (stdio)
    ```

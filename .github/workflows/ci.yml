@@ -11,6 +11,12 @@ on:
   pull_request:
   workflow_dispatch: {}
 
+# Rapid pushes (including automated CodeQL autofixes) should replace the
+# previous CI run on the same ref instead of piling up queued test jobs.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

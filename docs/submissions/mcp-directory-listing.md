@@ -13,7 +13,7 @@ directory needs the maintainer's own account/session.
 |---|---|
 | Name | Quasnooze Verifier (`quasnooze-verifier`) |
 | Repo | https://github.com/Quasynvo/Quasnooze (server: `src/verifier-mcp.js`, entry: `bin/verify-mcp.js`) |
-| Run | `quasnooze verify-mcp` after `npm install -g @quasynvo/quasnooze`, or `node bin/verify-mcp.js` from a checkout |
+| Run | `quasnooze verify-mcp` after `npm install -g quasnooze`, or `node bin/verify-mcp.js` from a checkout |
 | Transport | stdio (newline-delimited JSON-RPC), no network, no credentials |
 | Runtime | Node.js 22+, **zero runtime dependencies** |
 | License | MIT |

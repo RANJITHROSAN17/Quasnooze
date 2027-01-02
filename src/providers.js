@@ -1,26 +1,4 @@
-/**
- * providers.js — every brain Quasnooze can talk to, by name.
- *
- * Two transports cover the field today: Ollama's native API for local
- * models, and the OpenAI-compatible chat-completions API that OpenAI,
- * Anthropic, Google, Groq, OpenRouter, Mistral, DeepSeek, Together, xAI —
- * and local servers like LM Studio, llama.cpp and vLLM — all speak.
- *
- * A preset names the transport, the default endpoint, the environment
- * variable that holds the key, and a starter model. Selecting a cloud
- * preset is the explicit opt-in that sends conversation history off the
- * machine; nothing here is contacted until a turn actually runs, and the
- * local presets never need a key or an account.
- *
- * Honesty notes, kept next to the data they describe:
- * - Anthropic and Gemini are reached through their documented
- *   OpenAI-compatible endpoints, not their native APIs. Tool calling works
- *   there, but exotic native features (extended thinking, cached prompts)
- *   are not exposed by this transport.
- * - Default model names are starting points, not recommendations; override
- *   with `<PRESET>_MODEL` or `OPENAI_MODEL`, or switch at runtime with
- *   `/model openai/<name>` once the endpoint is configured.
- */
+
 
 import { DEFAULT_OLLAMA_MODEL } from "./model-choice.js";
 import { resolveCliPreset } from "./cli-provider.js";
@@ -50,18 +28,18 @@ export const PROVIDER_PRESETS = Object.freeze({
   // ── cloud, bring your own key ─────────────────────────────────────────
   openai: Object.freeze({
     label: "OpenAI", transport: "openai", local: false,
-    baseUrl: "https://api.openai.com/v1", keyEnv: "OPENAI_API_KEY", defaultModel: "gpt-4o-mini",
+    baseUrl: "https://api.openai.com/v1", keyEnv: "OPENAI_API_KEY", defaultModel: "gpt-4.1-mini",
     note: "The original OpenAI-compatible endpoint.",
   }),
   anthropic: Object.freeze({
-    label: "Anthropic (Claude)", transport: "openai", local: false,
-    baseUrl: "https://api.anthropic.com/v1", keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-4-5",
-    note: "Via Anthropic's OpenAI-compatible endpoint, which Anthropic documents for testing/comparison rather than as its production API; native-only features are not exposed.",
+    label: "Anthropic (Claude)", transport: "anthropic", local: false,
+    baseUrl: "https://api.anthropic.com", keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-4-5",
+    note: "Native Anthropic Messages API. Exposes extended thinking and prompt caching (cache_control).",
   }),
   gemini: Object.freeze({
-    label: "Google Gemini", transport: "openai", local: false,
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/", keyEnv: "GEMINI_API_KEY", keyEnvFallback: "GOOGLE_API_KEY", defaultModel: "gemini-2.5-flash",
-    note: "Via Google's OpenAI-compatible endpoint.",
+    label: "Google Gemini", transport: "gemini", local: false,
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta", keyEnv: "GEMINI_API_KEY", keyEnvFallback: "GOOGLE_API_KEY", defaultModel: "gemini-2.5-flash",
+    note: "Native Gemini generateContent API. Exposes thought signatures and cached content.",
   }),
   groq: Object.freeze({
     label: "Groq", transport: "openai", local: false,
@@ -70,7 +48,7 @@ export const PROVIDER_PRESETS = Object.freeze({
   }),
   openrouter: Object.freeze({
     label: "OpenRouter", transport: "openai", local: false,
-    baseUrl: "https://openrouter.ai/api/v1", keyEnv: "OPENROUTER_API_KEY", defaultModel: "openai/gpt-4o-mini",
+    baseUrl: "https://openrouter.ai/api/v1", keyEnv: "OPENROUTER_API_KEY", defaultModel: "openai/gpt-4.1-mini",
     note: "One key, many providers; model names are provider-prefixed.",
   }),
   mistral: Object.freeze({
@@ -94,8 +72,6 @@ export const PROVIDER_PRESETS = Object.freeze({
     note: "",
   }),
   // Subscription agent CLIs (#533): transport "cli" — the user's own
-  // installed `claude` / `codex` / `gemini` … answers via stdin. The
-  // machine is the vendor's, the maths is not: keys never leave their vault.
   "claude-code": Object.freeze({ label: "Claude Code (subscription CLI)", transport: "cli", cliPreset: "claude-code", local: false }),
   "codex": Object.freeze({ label: "Codex (subscription CLI)", transport: "cli", cliPreset: "codex", local: false }),
   "gemini-cli": Object.freeze({ label: "Gemini CLI (subscription CLI)", transport: "cli", cliPreset: "gemini-cli", local: false }),
@@ -108,24 +84,13 @@ export const PROVIDER_PRESETS = Object.freeze({
   }),
 });
 
-/**
- * OpenRouter app attribution (https://openrouter.ai/docs/app-attribution).
- *
- * OpenRouter ranks apps by token usage, but only usage whose requests
- * carry an `HTTP-Referer` is attributed to an app — without it, a user's
- * usage shows as "Unknown" and Quasnooze can never appear in the
- * rankings. The referer URL is the app's identity, so it is the project
- * site (whose OpenGraph metadata describes Quasnooze), and the first
- * attributed request creates Quasnooze's public app page. Categories are
- * the two per-request slots OpenRouter allows: this is a personal agent
- * with a terminal client. Headers are sent only when the endpoint host
- * actually is OpenRouter — never to any other provider.
- */
-export const OPENROUTER_APP_URL = "https://quasynvo.github.io/Quasnooze/";
+
+// OpenRouter app identity (HTTP-Referer): must match the live project site.
+export const OPENROUTER_APP_URL = "https://ranjithrosan17.github.io/Quasnooze/";
 export const OPENROUTER_APP_TITLE = "Quasnooze";
 export const OPENROUTER_APP_CATEGORIES = "personal-agent,cli-agent";
 
-/** True only for a real OpenRouter host (subdomains included, look-alikes excluded). */
+
 export function isOpenRouterBaseUrl(baseUrl) {
   try {
     const host = new URL(baseUrl).hostname.toLowerCase();
@@ -135,7 +100,7 @@ export function isOpenRouterBaseUrl(baseUrl) {
   }
 }
 
-/** Attribution headers for OpenRouter endpoints; `{}` everywhere else. */
+
 export function openRouterAttributionHeaders(baseUrl) {
   if (!isOpenRouterBaseUrl(baseUrl)) return {};
   return Object.freeze({
@@ -147,24 +112,13 @@ export function openRouterAttributionHeaders(baseUrl) {
   });
 }
 
-/** The preset id for a requested name, or null when the name is unknown. */
+
 export function providerPreset(name) {
   const id = String(name || "").toLowerCase().trim();
   return Object.hasOwn(PROVIDER_PRESETS, id) ? { id, ...PROVIDER_PRESETS[id] } : null;
 }
 
-/**
- * Resolve a requested provider name against an environment into the shape
- * the rest of the app already speaks: a `transport` (the brain provider
- * implementation), an endpoint, and a key. Unknown names resolve to the
- * safe local default rather than throwing at config load — the doctor and
- * the panel surface the configured name, and a typo must never make the
- * assistant unreachable.
- *
- * Explicit `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` always win
- * over preset defaults for the compatible transport: a preset is a
- * starting point, never a lock-in.
- */
+
 export function resolveProvider(requested, env = {}) {
   const preset = providerPreset(requested) || providerPreset("ollama");
   if (preset.transport === "ollama") {
@@ -188,6 +142,26 @@ export function resolveProvider(requested, env = {}) {
       baseUrl: "", key: "", keyEnv: null, model: "mock",
     });
   }
+  if (preset.transport === "anthropic") {
+    const key = (preset.keyEnv && env[preset.keyEnv]) || env.OPENAI_API_KEY || "";
+    const model = env[`${preset.id.toUpperCase()}_MODEL`] || env.ANTHROPIC_MODEL || preset.defaultModel;
+    return Object.freeze({
+      preset: preset.id, label: preset.label, transport: "anthropic", local: false,
+      baseUrl: (env.ANTHROPIC_BASE_URL || preset.baseUrl).replace(/\/$/, ""),
+      key, keyEnv: preset.keyEnv,
+      model,
+    });
+  }
+  if (preset.transport === "gemini") {
+    const key = (preset.keyEnv && env[preset.keyEnv]) || (preset.keyEnvFallback && env[preset.keyEnvFallback]) || env.OPENAI_API_KEY || "";
+    const model = env[`${preset.id.toUpperCase()}_MODEL`] || env.GEMINI_MODEL || preset.defaultModel;
+    return Object.freeze({
+      preset: preset.id, label: preset.label, transport: "gemini", local: false,
+      baseUrl: (env.GEMINI_BASE_URL || preset.baseUrl).replace(/\/$/, ""),
+      key, keyEnv: preset.keyEnv,
+      model,
+    });
+  }
   const key = (preset.keyEnv && env[preset.keyEnv])
     || (preset.keyEnvFallback && env[preset.keyEnvFallback])
     || env.OPENAI_API_KEY
@@ -204,7 +178,7 @@ export function resolveProvider(requested, env = {}) {
   });
 }
 
-/** One row per preset for `quasnooze providers`. `configured` never prints a key. */
+
 export function providerCatalogue(env = {}, activePreset = "") {
   return Object.entries(PROVIDER_PRESETS).map(([id, preset]) => {
     const resolved = resolveProvider(id, env);

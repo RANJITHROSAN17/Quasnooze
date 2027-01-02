@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,9 +8,16 @@
       name="description"
       content="Quasnooze is a local-first AI assistant that runs on your computer, asks before risky actions, and independently verifies every supported result."
     />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Restore saved theme before first paint so returning dark-mode users never see a light flash.
+      try {
+        var t = localStorage.getItem("qz-theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="https://quasynvo.github.io/Quasnooze/" />
+    <link rel="canonical" href="https://ranjithrosan17.github.io/Quasnooze/" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <meta property="og:type" content="website" />
@@ -19,13 +26,15 @@
       property="og:description"
       content="An AI assistant you can trust with real work. Local-first intelligence with independent read-back verification."
     />
-    <meta property="og:url" content="https://quasynvo.github.io/Quasnooze/" />
-    <meta property="og:image" content="https://quasynvo.github.io/Quasnooze/og-image.png" />
+    <meta property="og:url" content="https://ranjithrosan17.github.io/Quasnooze/" />
+    <meta property="og:image" content="https://ranjithrosan17.github.io/Quasnooze/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="assets/visualizer.css" />
+    <link rel="stylesheet" href="home.css" />
+    <noscript><style>.hero-fallback{display:flex}.hero-canvas{display:none}</style></noscript>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -36,776 +45,253 @@
         "operatingSystem": "Windows, macOS, Linux",
         "runtimePlatform": "Node.js 22 or newer",
         "description": "Local-first personal AI assistant with explicit approvals and independent read-back verification.",
-        "url": "https://quasynvo.github.io/Quasnooze/",
-        "codeRepository": "https://github.com/Quasynvo/Quasnooze",
-        "license": "https://github.com/Quasynvo/Quasnooze/blob/main/LICENSE",
+        "url": "https://ranjithrosan17.github.io/Quasnooze/",
+        "codeRepository": "https://github.com/RANJITHROSAN17/Quasnooze",
+        "license": "https://github.com/RANJITHROSAN17/Quasnooze/blob/main/LICENSE",
         "author": {
           "@type": "Organization",
           "name": "Quasynvo",
-          "url": "https://github.com/Quasynvo"
+          "url": "https://github.com/RANJITHROSAN17/Quasnooze"
         },
         "isAccessibleForFree": true
       }
     </script>
   </head>
-  <body>
+  <body class="home">
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <div class="cr-grid-bg" aria-hidden="true"></div>
 
-    <!-- 01 · Floating Navigation -->
-    <header class="site-header">
+    <header class="site-header" id="siteHeader">
       <div class="nav-inner">
         <a class="wordmark" href="./">
-          <img src="assets/quasynvo-logo.png" width="30" height="30" alt="Quasynvo logo" />
-          <span>Quasnooze<small>BY QUASYNVO</small></span>
+          <img src="assets/quasynvo-logo.png" width="32" height="32" alt="" />
+          <span>Quasnooze</span>
         </a>
-
         <nav class="nav-links" aria-label="Main navigation">
-          <a class="nav-link" href="#workspace">Workspace</a>
-          <a class="nav-link" href="#architecture">Architecture</a>
-          <a class="nav-link" href="#verify-playground">Make AI fail</a>
-          <a class="nav-link" href="#benchmarks">Benchmarks</a>
-          <a class="nav-link" href="challenge/">AI Trust Challenge</a>
+          <a class="nav-link" href="#verify-playground">Break it</a>
+          <a class="nav-link" href="#showcase">What it does</a>
+          <a class="nav-link" href="#privacy">Privacy</a>
+          <a class="nav-link" href="#benchmarks">Results</a>
           <a class="nav-link" href="docs/">Docs</a>
         </nav>
-
         <div class="nav-actions">
-          <button type="button" class="kbd-btn hide-sm" id="openCmdk" aria-label="Open command palette">
-            <span>Search</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <a class="btn btn-sm btn-ghost hide-sm" href="https://github.com/Quasynvo/Quasnooze">GitHub</a>
-          <a class="btn btn-sm btn-primary" href="#setup">Get started</a>
-          <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">☰</button>
+          <button type="button" class="icon-btn hide-sm" id="openCmdk" aria-label="Search this site">Search</button>
+          <a class="icon-btn hide-sm" href="https://github.com/RANJITHROSAN17/Quasnooze">GitHub</a>
+          <a class="btn btn-sm btn-primary" href="#setup">Install</a>
+          <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-expanded="false" aria-controls="mobileDrawer">Menu</button>
         </div>
       </div>
-
-      <div class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
-        <div class="mobile-drawer-group">
-          <a href="#workspace">Workspace</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#verify-playground">Make AI fail</a>
-          <a href="#privacy">Follow your data</a>
-          <a href="#benchmarks">Performance lab</a>
-          <a href="#hardware">Hardware setup</a>
-          <a href="challenge/">⚡ AI Trust Challenge</a>
+      <div class="mobile-drawer" id="mobileDrawer">
+        <nav class="mobile-drawer-group" aria-label="Mobile navigation">
+          <a href="#verify-playground">Break it</a>
+          <a href="#showcase">What it does</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#benchmarks">Results</a>
+          <a href="challenge/">AI Trust Challenge</a>
           <a href="docs/">Docs</a>
-          <a href="compare/">Compare</a>
-          <a href="https://github.com/Quasynvo/Quasnooze">GitHub ↗</a>
-        </div>
+          <a href="https://github.com/RANJITHROSAN17/Quasnooze">GitHub</a>
+        </nav>
       </div>
     </header>
 
     <main id="main-content" tabindex="-1">
-      <!-- 02 · Cinematic Hero -->
-      <section class="cr-hero">
-        <div class="container">
-          <div class="cr-eyebrow">
-            <span class="dot" aria-hidden="true"></span>
-            <span data-i18n="heroEyebrow">Local-first · Verified execution · v1.0.0 on npm</span>
-          </div>
-          <h1>Ask. Approve. Verify.</h1>
-          <p class="cr-hero-sub">An AI assistant you can trust with real work.</p>
-          <p class="cr-hero-desc" data-i18n="heroLead">
-            Run intelligence locally. Automate everyday tasks. Verify every supported action.
-          </p>
-          <div class="cr-cta-row">
-            <a class="btn btn-primary" href="#verify-playground">Try Quasnooze →</a>
-            <a class="btn" href="https://github.com/Quasynvo/Quasnooze">View on GitHub</a>
-          </div>
-          <p class="cr-hero-challenge">⚡ Can you catch an AI falsely reporting success? <a href="challenge/">Take the AI Trust Challenge →</a></p>
-          <div class="cr-platforms" aria-label="Supported platforms">
-            <span>Windows</span><span aria-hidden="true">·</span>
-            <span>macOS</span><span aria-hidden="true">·</span>
-            <span>Linux</span><span aria-hidden="true">·</span>
-            <span>Open Source (MIT)</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 03 · Interactive Control Room Desktop Workspace -->
-      <section id="workspace" class="workspace-stage" aria-label="Interactive Quasnooze workspace preview">
-        <div class="container">
-          <div class="desktop-window" id="desktopWindow">
-            <div class="window-chrome">
-              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-              <div class="window-title">
-                <span>quasnooze — local-workspace</span>
-                <span class="pill pill-ok" style="padding:2px 8px;font-size:10px">SCRIPTED PREVIEW</span>
-              </div>
-              <div class="window-voice-chip" id="voiceEngine" data-phase="idle">
-                <span class="mini-visualizer">
-                  <canvas id="voiceCanvas" width="96" height="96" aria-hidden="true"></canvas>
-                  <img class="visualizer-fallback" src="assets/voice-engine.svg" alt="Quasnooze Fluid Motion voice engine indicator" />
-                </span>
-                <span id="phaseCopy">Idle · muted</span>
-              </div>
+      <section class="hero" id="workspace" data-step="0">
+        <div class="hero-stage">
+          <div class="hero-visual" role="img" aria-label="A receipt printer. The receipt shows a tool claiming it saved full notes, then a check that found 17 of 47 bytes. A rubber stamp marks it Contradicted.">
+            <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+            <div class="hero-fallback" aria-hidden="true">
+              <img src="assets/hero-receipt-fallback.svg" alt="" width="460" height="760" />
             </div>
-
-            <div class="workspace-body">
-              <!-- Sidebar file explorer -->
-              <aside class="ws-sidebar" aria-label="Sample workspace files">
-                <div>
-                  <div class="ws-group-label">Workspace</div>
-                  <div class="ws-file-list" id="wsFileList">
-                    <button type="button" class="ws-file" data-file="packing.txt" aria-pressed="true">
-                      <span>packing.txt</span><span class="mono" style="color:var(--emerald)">✓</span>
-                    </button>
-                    <button type="button" class="ws-file" data-file="travel-policy.md" aria-pressed="false">
-                      <span>travel-policy.md</span><span class="mono muted">md</span>
-                    </button>
-                    <button type="button" class="ws-file" data-file="meeting.txt" aria-pressed="false">
-                      <span>meeting.txt</span><span class="mono" style="color:var(--coral)">!</span>
-                    </button>
-                    <button type="button" class="ws-file" data-file="reminders.json" aria-pressed="false">
-                      <span>reminders.json</span><span class="mono muted">json</span>
-                    </button>
-                    <button type="button" class="ws-file" data-file="receipts.log" aria-pressed="false">
-                      <span>receipts.log</span><span class="mono muted">log</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <div class="ws-group-label">Voice state preview</div>
-                  <div class="voice-state-strip" role="group" aria-label="Silent voice engine preview">
-                    <button type="button" data-phase="idle" aria-pressed="true">Idle</button>
-                    <button type="button" data-phase="listening" aria-pressed="false">Listen</button>
-                    <button type="button" data-phase="thinking" aria-pressed="false">Think</button>
-                    <button type="button" data-phase="speaking" aria-pressed="false">Speak</button>
-                  </div>
-                </div>
-              </aside>
-
-              <!-- Center live workflow stream -->
-              <div class="ws-main">
-                <div class="ws-workflow-tabs" role="group" aria-label="Example workflows">
-                  <button type="button" class="ws-tab" data-wf="save" aria-pressed="true">Save &amp; verify</button>
-                  <button type="button" class="ws-tab" data-wf="search" aria-pressed="false">Find document</button>
-                  <button type="button" class="ws-tab" data-wf="remind" aria-pressed="false">Reminder</button>
-                  <button type="button" class="ws-tab" data-wf="tamil" aria-pressed="false">Tamil fast path</button>
-                  <button type="button" class="ws-tab" data-wf="undo" aria-pressed="false">Undo file move</button>
-                </div>
-
-                <div class="ws-stream" id="wsStream" aria-live="polite"></div>
-
-                <div class="ws-prompt-bar">
-                  <span>Zero model calls · Zero network · Safe browser simulation</span>
-                  <a href="demo/" style="color:var(--ice);text-decoration:none;font-family:var(--font-mono);font-size:11.5px">Open full UI preview ↗</a>
-                </div>
-              </div>
-
-              <!-- Right execution receipt inspector -->
-              <aside class="ws-inspector" aria-label="Execution receipt inspector">
-                <div class="insp-card">
-                  <div class="ws-msg-head" style="margin:0">
-                    <span>Verification Verdict</span>
-                    <span id="wsVerdictBadge" class="pill pill-ok">VERIFIED</span>
-                  </div>
-                  <p id="wsVerdictNote" class="muted" style="font-size:12.5px;margin:8px 0 0">
-                    Fresh read-back SHA-256 matches the proposed write.
-                  </p>
-                </div>
-
-                <div class="insp-card" style="flex:1">
-                  <div class="ws-msg-head" style="margin:0">
-                    <span>Live Receipt</span>
-                    <span class="mono" style="color:var(--ice)" id="wsLatency">4.3 ms</span>
-                  </div>
-                  <pre id="wsReceipt"></pre>
-                </div>
-              </aside>
+          </div>
+          <div class="hero-copy">
+            <h1><span>Ask.</span> <span>Approve.</span> <span>Verify.</span></h1>
+            <div class="hero-steps">
+              <p class="hero-step"><span data-i18n="heroLine1">AI that checks its work.</span> <span data-i18n="heroLine2">You stay in control.</span></p>
+              <p class="hero-step">Type it or say it. Quasnooze runs on your own computer.</p>
+              <p class="hero-step">Anything risky waits until you click yes.</p>
+              <p class="hero-step">The tool said saved. Quasnooze opened the file and found 17 of 47 bytes.</p>
+            </div>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="#setup">Install</a>
+              <a class="btn" href="demo/">Open the preview</a>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Voice-First System Assistant ("Hey Quasnooze") -->
-      <section id="voice-assistant" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Voice-First Control</div>
-            <h2>Say “Hey Quasnooze.”<br />Watch it act — and prove it.</h2>
-            <p>
-              Designed for hands-free desktop help like Hey Siri or OK Google, built locally with the safety of explicit approvals and read-back verification.
-            </p>
+      <section class="band" id="verify-playground">
+        <div class="wide break-grid">
+          <div>
+            <h2><span data-i18n="verifyHeading1">What happens when AI</span> <span data-i18n="verifyHeading2">gets it wrong?</span></h2>
+            <div class="fail-list" role="group" aria-label="Pick what goes wrong">
+              <button type="button" data-scenario="write-mismatch" aria-pressed="true">The file was cut short</button>
+              <button type="button" data-scenario="write-missing" aria-pressed="false">The file was never saved</button>
+              <button type="button" data-scenario="reminder-missing" aria-pressed="false">The reminder vanished</button>
+              <button type="button" data-scenario="reminder-dup" aria-pressed="false">The reminder was added twice</button>
+              <button type="button" data-scenario="perm-denied" aria-pressed="false">It tried a blocked folder</button>
+              <button type="button" data-scenario="incomplete-evidence" aria-pressed="false">The check timed out</button>
+              <button type="button" data-scenario="interrupted" aria-pressed="false">You stopped it halfway</button>
+              <button type="button" data-scenario="write-ok" aria-pressed="false">Nothing went wrong</button>
+            </div>
+            <div class="break-links">
+              <a class="text-link" href="challenge/">Take the AI Trust Challenge</a>
+              <button type="button" class="text-link" id="shareCaseBtn">Copy a link to this one</button>
+            </div>
+            <p class="sr-only" id="shareCaseStatus" role="status"></p>
           </div>
-
-          <div class="tab-bar" role="group" aria-label="Silent voice command previews">
-            <button type="button" class="tab-btn" data-voice-demo="armed" aria-pressed="false">Standby</button>
-            <button type="button" class="tab-btn" data-voice-demo="wake" aria-pressed="true">“Hey Quasnooze”</button>
-            <button type="button" class="tab-btn" data-voice-demo="time" aria-pressed="false">“What time is it?”</button>
-            <button type="button" class="tab-btn" data-voice-demo="working" aria-pressed="false">Working</button>
-            <button type="button" class="tab-btn" data-voice-demo="open" aria-pressed="false">“Save meeting.txt”</button>
-          </div>
-          <div class="ribbon-stage" aria-label="Interactive preview of the Quasnooze Signal Ribbon floating desktop indicator">
-            <div class="signal-ribbon" id="signalRibbon" data-mode="listening" role="status" aria-live="polite">
-              <div class="ribbon-aperture" aria-hidden="true">
-                <span class="ribbon-arc"></span>
-                <span class="ribbon-core"></span>
-              </div>
-              <div class="ribbon-copy">
-                <div class="ribbon-title" id="ribbonTitle">LISTENING LOCALLY</div>
-                <div class="ribbon-detail" id="ribbonDetail">Hey Quasnooze — listening without stealing focus…</div>
-              </div>
-              <div class="ribbon-wave" id="ribbonWave" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              </div>
-              <div class="ribbon-chips" id="ribbonChips">
-                <span class="ribbon-chip ribbon-chip-stop" id="ribbonStop" hidden>Stop</span>
-                <span class="ribbon-chip ribbon-chip-allow" id="ribbonAllow" hidden>Allow</span>
-                <span class="ribbon-chip ribbon-chip-deny" id="ribbonDeny" hidden>Deny</span>
-                <span class="ribbon-chip" id="ribbonDeck">Deck</span>
+          <div class="slip" id="slip">
+            <div class="slip-mouth" aria-hidden="true"></div>
+            <div class="slip-window">
+              <div class="slip-paper" id="slipPaper">
+                <canvas id="slipCanvas" aria-hidden="true"></canvas>
+                <canvas class="slip-stamp" id="slipStamp" aria-hidden="true"></canvas>
               </div>
             </div>
-            <p class="ribbon-caption">Original <strong>Signal Ribbon</strong> desktop overlay (<code>desktop/PulseBar.cs</code>) — docks softly at top-center, never steals focus, renders live Windows mic energy, and uses 0% CPU when muted.</p>
-          </div>
-          <div class="callout" id="voiceDemoOut" role="status" style="margin-top:12px">
-            Listening… (silent preview) — Local System.Speech wakes on “Hey Quasnooze” on Windows when unmuted. Zero cloud fallback.
-          </div>
-
-          <div class="voice-loop">
-            <div class="voice-step"><span class="mono" style="color:var(--emerald);font-size:11px">01 · WAKE</span><strong>Hey Quasnooze</strong><small>Starts muted. Opt in once via <code>npm run desktop</code>.</small></div>
-            <div class="voice-step"><span class="mono" style="color:var(--ice);font-size:11px">02 · ROUTE</span><strong>Fast or local AI</strong><small>4.3 ms EN/TA/HI fast path or local Ollama.</small></div>
-            <div class="voice-step"><span class="mono" style="color:var(--amber);font-size:11px">03 · GATE</span><strong>Risk check</strong><small>Spoken “yes” never approves risky writes.</small></div>
-            <div class="voice-step"><span class="mono" style="color:var(--ice);font-size:11px">04 · ACT</span><strong>System tools</strong><small>Files, reminders, search, undo, apps.</small></div>
-            <div class="voice-step"><span class="mono" style="color:var(--emerald);font-size:11px">05 · VERIFY</span><strong>Read-back proof</strong><small>Speaks Verified, Contradicted, or Unverified.</small></div>
-          </div>
-
-          <div class="grid-2" style="margin-top:18px">
-            <article class="card">
-              <span class="pill pill-ok">SHIPPED TODAY</span>
-              <h3 style="margin-top:10px">Real local Windows wake phrase</h3>
-              <p><code>desktop/Companion.cs</code> runs local <code>System.Speech</code> wake-word listening for <strong>“Hey Quasnooze”</strong> with zero silent cloud fallback, mute-on-start privacy, EN/TA/HI text fast path, 36 registered capabilities, and read-back verification.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-warn">ROADMAP · HONEST LIMITS</span>
-              <h3 style="margin-top:10px">Closing the gap to Jarvis / Copilot / OpenClaw</h3>
-              <p>Next milestones: real-microphone hardware acceptance (<code>docs/VOICE-HARDWARE-V1.md</code>, currently withheld), local neural STT (Whisper/Sherpa) for noisy &amp; Indian-language speech, macOS/Linux wake-word daemon, and supervised GUI automation.</p>
-            </article>
+            <p class="sr-only" id="slipText" role="status"></p>
           </div>
         </div>
       </section>
 
-      <!-- 04 · Signature WOW: Scroll-Driven Exploded 6-Layer AI Architecture -->
-      <section id="architecture" class="section section-divider arch-scroll-track">
-        <div class="arch-sticky">
-          <div class="container">
-            <div class="arch-layout">
-              <div>
-                <div class="section-kicker">Architecture</div>
-                <h2>Six isolated layers.<br />One accountable loop.</h2>
-                <p class="muted" style="margin:12px 0 0;max-width:46ch">
-                  Follow a request from plain text to a checked result. Pick a layer to see what it does.
-                </p>
-
-                <div class="arch-layer-list" id="archLegend" role="group" aria-label="Select architecture layer">
-                  <button type="button" class="arch-row is-active" data-layer="0">
-                    <span class="num">01</span>
-                    <span><strong>Conversation</strong><small>Web UI, CLI, desktop voice, Telegram, Discord, Slack, WhatsApp.</small></span>
-                  </button>
-                  <button type="button" class="arch-row" data-layer="1">
-                    <span class="num">02</span>
-                    <span><strong>Intelligence</strong><small>4.3 ms deterministic fast path + local Ollama router (EN/TA/HI).</small></span>
-                  </button>
-                  <button type="button" class="arch-row" data-layer="2">
-                    <span class="num">03</span>
-                    <span><strong>Memory</strong><small>On-device retrieval with citations. Refuses to guess on missing docs.</small></span>
-                  </button>
-                  <button type="button" class="arch-row" data-layer="3">
-                    <span class="num">04</span>
-                    <span><strong>Permissions</strong><small>read / act / blocked tiers. A spoken “yes” cannot approve risky writes.</small></span>
-                  </button>
-                  <button type="button" class="arch-row" data-layer="4">
-                    <span class="num">05</span>
-                    <span><strong>Execution</strong><small>Scoped filesystem tools, reminders, and SHA-256 undo journal.</small></span>
-                  </button>
-                  <button type="button" class="arch-row" data-layer="5">
-                    <span class="num">06</span>
-                    <span><strong>Verification</strong><small>Independent read-back check before reporting Verified / Contradicted.</small></span>
-                  </button>
-                </div>
-
-                <div class="arch-controls">
-                  <button type="button" class="btn btn-sm" id="archToggleBtn">Assemble layers</button>
-                  <span class="mono muted" style="font-size:11.5px" id="archProgressLabel">Exploded · Layer 01 / 06</span>
-                </div>
-              </div>
-
-              <div class="arch-stage" aria-hidden="true">
-                <div class="arch-stack" id="archStack">
-                  <div class="arch-layer" data-layer-card="5">
-                    <div class="arch-layer-top"><span>Layer 06</span><span>Proof</span></div>
-                    <div class="arch-layer-title">Verification</div>
-                    <div class="arch-layer-meta">verify-core.js · 20/20 faults caught</div>
-                  </div>
-                  <div class="arch-layer" data-layer-card="4">
-                    <div class="arch-layer-top"><span>Layer 05</span><span>Tools</span></div>
-                    <div class="arch-layer-title">Execution</div>
-                    <div class="arch-layer-meta">Scoped disk · SHA-256 undo journal</div>
-                  </div>
-                  <div class="arch-layer" data-layer-card="3">
-                    <div class="arch-layer-top"><span>Layer 04</span><span>Gate</span></div>
-                    <div class="arch-layer-title">Permissions</div>
-                    <div class="arch-layer-meta">read / act / blocked · src/risk.js</div>
-                  </div>
-                  <div class="arch-layer" data-layer-card="2">
-                    <div class="arch-layer-top"><span>Layer 03</span><span>Index</span></div>
-                    <div class="arch-layer-title">Memory</div>
-                    <div class="arch-layer-meta">Local RAG · Recall@5 = 1.00</div>
-                  </div>
-                  <div class="arch-layer" data-layer-card="1">
-                    <div class="arch-layer-top"><span>Layer 02</span><span>Router</span></div>
-                    <div class="arch-layer-title">Intelligence</div>
-                    <div class="arch-layer-meta">Ollama local · 4.3 ms fast path</div>
-                  </div>
-                  <div class="arch-layer is-active" data-layer-card="0">
-                    <div class="arch-layer-top"><span>Layer 01</span><span>Surface</span></div>
-                    <div class="arch-layer-title">Conversation</div>
-                    <div class="arch-layer-meta">Web · CLI · Desktop · Channels</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section class="band says" id="showcase">
+        <div class="wide">
+          <h2>Say it how you say it.</h2>
+          <ul class="say-list">
+            <li><q lang="en">remind me to call mom in 20 minutes</q><span>Finds the saved reminder</span></li>
+            <li><q lang="ta-Latn">ippo mani enna</q><span>Reads the clock, no AI model</span></li>
+            <li><q lang="en">save packing.txt with passport, charger, tickets</q><span>Opens the file again</span></li>
+            <li><q lang="en">what is 12% of 40</q><span>Works it out, no AI model</span></li>
+            <li><q lang="en">find the travel policy in my documents</q><span>Shows where it came from</span></li>
+            <li><q lang="en">remember that my passport expires in June</q><span>Saves it on your computer</span></li>
+          </ul>
+          <p class="says-foot" id="voice-assistant">English, Tamil and Hindi. On Windows you can start with “Hey Quasnooze”. <a href="use-cases/">See more it can do</a></p>
         </div>
       </section>
 
-      <!-- 05 · Experience 01 — Make AI Fail -->
-      <section id="verify-playground" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Make AI fail</div>
-            <h2>Can your AI prove it finished the job?</h2>
-            <p>Deliberately inject a real failure below. This runs the actual zero-dependency <code>verify-core.js</code> engine right inside your browser — nothing leaves your device.</p>
-            <p><a class="btn btn-sm btn-primary" href="challenge/">⚡ Think you can spot them all? Take the AI Trust Challenge →</a></p>
+      <section class="band lanes-band" id="privacy">
+        <div class="wide">
+          <h2><span data-i18n="privacyHeading1">Know where your</span> <span data-i18n="privacyHeading2">data goes.</span></h2>
+          <div class="lanes" id="lanes">
+            <div class="lanes-head" aria-hidden="true"><span>Your computer</span><span>The internet</span></div>
+            <div class="lane" data-lane="files">
+              <div class="lane-bar"><strong>Files, notes and receipts</strong><span data-lane-note>Stay on your computer.</span></div>
+              <span class="lane-lock">Always local</span>
+            </div>
+            <div class="lane" data-lane="voice">
+              <div class="lane-bar"><strong>Windows voice</strong><span data-lane-note>Runs on your computer. Starts muted.</span></div>
+              <button type="button" class="switch" role="switch" aria-checked="false" data-privacy-toggle="voice" aria-label="Windows voice"></button>
+            </div>
+            <div class="lane" data-lane="cloud">
+              <div class="lane-bar"><strong>Cloud AI model</strong><span data-lane-note>Off. Uses a model on your computer.</span></div>
+              <button type="button" class="switch" role="switch" aria-checked="false" data-privacy-toggle="cloud" aria-label="Cloud AI model"></button>
+            </div>
+            <div class="lane" data-lane="search">
+              <div class="lane-bar"><strong>Web search</strong><span data-lane-note>Off. Nothing is looked up online.</span></div>
+              <button type="button" class="switch" role="switch" aria-checked="false" data-privacy-toggle="search" aria-label="Web search"></button>
+            </div>
+            <div class="lane" data-lane="messaging">
+              <div class="lane-bar"><strong>Telegram, Discord, Slack, Matrix, WhatsApp</strong><span data-lane-note>Off. No messages sent.</span></div>
+              <button type="button" class="switch" role="switch" aria-checked="false" data-privacy-toggle="messaging" aria-label="Telegram, Discord, Slack, Matrix, WhatsApp"></button>
+            </div>
           </div>
-
-          <div class="fail-lab">
-            <div class="tab-bar" role="group" aria-label="Inject a simulated verification failure" id="failTabs">
-              <button type="button" class="tab-btn" data-scenario="write-ok" aria-pressed="false">Clean write</button>
-              <button type="button" class="tab-btn" data-scenario="write-mismatch" aria-pressed="true">Truncated write</button>
-              <button type="button" class="tab-btn" data-scenario="write-missing" aria-pressed="false">Missing file</button>
-              <button type="button" class="tab-btn" data-scenario="reminder-missing" aria-pressed="false">Dropped reminder</button>
-              <button type="button" class="tab-btn" data-scenario="reminder-dup" aria-pressed="false">Duplicate reminder</button>
-              <button type="button" class="tab-btn" data-scenario="perm-denied" aria-pressed="false">Permission denied</button>
-              <button type="button" class="tab-btn" data-scenario="incomplete-evidence" aria-pressed="false">Incomplete evidence</button>
-              <button type="button" class="tab-btn" data-scenario="interrupted" aria-pressed="false">Interrupted</button>
-            </div>
-
-            <div>
-              <span class="mono muted" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase">Task prompt</span>
-              <div id="playgroundRequest" style="font-family:var(--font-display);font-size:1.25rem;font-weight:640;margin-top:3px"></div>
-            </div>
-
-            <div class="fail-compare" aria-live="polite">
-              <div class="fail-box">
-                <span class="fail-box-label">1. Tool claimed</span>
-                <strong id="failClaim"></strong>
-                <small id="failClaimSub" class="muted"></small>
-              </div>
-              <div class="fail-box">
-                <span class="fail-box-label">2. Independent check</span>
-                <strong id="failCheck"></strong>
-                <small id="failCheckSub" class="muted"></small>
-              </div>
-              <div class="fail-box">
-                <span class="fail-box-label">3. Honest verdict</span>
-                <div><span id="failVerdict" class="pill pill-fail">CONTRADICTED</span></div>
-                <small id="failDetail" class="muted"></small>
-              </div>
-            </div>
-
-            <div class="diff-panel">
-              <div class="diff-box is-ok">
-                <div class="fail-box-label" style="margin-bottom:4px">Expected state</div>
-                <span id="diffExpected"></span>
-              </div>
-              <div class="diff-box is-bad" id="diffActualBox">
-                <div class="fail-box-label" style="margin-bottom:4px">Observed read-back</div>
-                <span id="diffActual"></span>
-              </div>
-            </div>
-
-            <div class="fail-footer">
-              <details style="flex:1;min-width:260px">
-                <summary>Expand raw JSON execution receipt</summary>
-                <pre class="evidence-box" id="playgroundEvidence"></pre>
-              </details>
-              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-                <button type="button" class="btn btn-sm" id="shareCaseBtn">Copy scenario link</button>
-                <a class="text-link" style="margin:0" href="demo/verify.html">24-case verifier lab →</a>
-              </div>
-            </div>
-            <p class="muted" id="shareCaseStatus" role="status" style="margin:0;font-size:12.5px"></p>
-          </div>
+          <p class="lanes-sum"><strong id="privacySummary" role="status">Nothing leaves your computer.</strong> <a href="trust/">Read the security notes</a></p>
         </div>
       </section>
 
-      <!-- 06 · Experience 02 — Real-World Workflows -->
-      <section id="showcase" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Real-world workflows</div>
-            <h2>Built for everyday work, not parlor tricks.</h2>
-            <p>Deterministic commands skip the model in milliseconds. Multi-step jobs show previews before touching disk.</p>
+      <section class="band" id="benchmarks">
+        <div class="wide">
+          <h2><span data-i18n="benchHeading1">See the results.</span> <span data-i18n="benchHeading2">Reproduce them yourself.</span></h2>
+          <div class="score" id="scores">
+            <div class="score-row" data-score="faults"><b>20/20</b><span>planted failures caught</span><i style="--v:100%"></i></div>
+            <div class="score-row" data-score="wrong"><b>0/28</b><span>trick commands misread</span><i style="--v:0%"></i></div>
+            <div class="score-row" data-score="speed"><b>4.3 ms</b><span>typical answer to a simple command</span></div>
+            <div class="score-row is-weak" data-score="names"><b>70%</b><span>of names and numbers heard right</span><i style="--v:70%"></i></div>
+            <div class="score-row is-weak" data-score="noisy"><b>75%</b><span>heard right in a noisy room</span><i style="--v:75%"></i></div>
           </div>
-
-          <div class="grid-3">
-            <article class="card">
-              <span class="pill pill-ok">FILES &amp; UNDO</span>
-              <h3 style="margin-top:12px">Tidy safely with rollback</h3>
-              <p>Previews every move before executing. Reverse any batch via <code>undo_last</code> backed by a SHA-256 journal.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-ice">LOCAL RAG</span>
-              <h3 style="margin-top:12px">Cite your own documents</h3>
-              <p>Searches private notes and policies on-device. Returns empty rather than inventing citations when absent.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-ok">EN · TA · HI</span>
-              <h3 style="margin-top:12px">Multilingual fast path</h3>
-              <p>Handles English, Tamil, Hindi, Tanglish, and Hinglish commands like <em>“ippo mani enna”</em> without waking the model.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-warn">REMINDERS</span>
-              <h3 style="margin-top:12px">Read-back confirmed alarms</h3>
-              <p>Confirms scheduled reminders exist in storage instead of pretending. Flags duplicates automatically.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-ice">CHANNELS</span>
-              <h3 style="margin-top:12px">One assistant across apps</h3>
-              <p>Optional adapters for Telegram, Discord, Slack, Matrix, and WhatsApp — all off by default.</p>
-            </article>
-            <article class="card">
-              <span class="pill pill-ok">MCP SERVER</span>
-              <h3 style="margin-top:12px">Verify any agent’s tools</h3>
-              <p>Run <code>quasnooze verify-mcp</code> to plug Quasnooze’s read-back verifier into Claude Desktop or custom agents.</p>
-            </article>
-          </div>
-          <a class="text-link" href="use-cases/">Explore full workflows &amp; use cases →</a>
+          <p class="results-foot"><span>Speech scores use simulated audio, not a real microphone yet.</span> <span id="suiteSummary">2077 of 2080 tests pass, 3 skipped.</span> <a href="https://github.com/RANJITHROSAN17/Quasnooze/blob/main/docs/RESULTS.md">Full report and commands</a></p>
         </div>
       </section>
 
-      <!-- 07 · Experience 03 — Follow Your Data -->
-      <section id="privacy" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Follow your data</div>
-            <h2>Watch every boundary in real time.</h2>
-            <p>Everything runs locally by default. Flip optional integrations below to see exactly what leaves your computer.</p>
-          </div>
-
-          <div class="privacy-grid">
-            <div class="toggle-list">
-              <div class="toggle-row">
-                <div><strong>Local Ollama &amp; storage</strong><small>Always local — files, notes, receipts</small></div>
-                <button type="button" class="switch" role="switch" aria-checked="true" disabled aria-label="Local Ollama always enabled"></button>
-              </div>
-              <div class="toggle-row">
-                <div><strong>Optional cloud model</strong><small>OpenAI / Anthropic / Gemini API</small></div>
-                <button type="button" class="switch egress" role="switch" aria-checked="false" data-privacy-toggle="cloud" aria-label="Toggle optional cloud model"></button>
-              </div>
-              <div class="toggle-row">
-                <div><strong>Optional web search</strong><small>External search queries</small></div>
-                <button type="button" class="switch egress" role="switch" aria-checked="false" data-privacy-toggle="search" aria-label="Toggle optional web search"></button>
-              </div>
-              <div class="toggle-row">
-                <div><strong>Optional messaging apps</strong><small>Telegram, Discord, Slack, Matrix, WhatsApp</small></div>
-                <button type="button" class="switch egress" role="switch" aria-checked="false" data-privacy-toggle="messaging" aria-label="Toggle optional messaging apps"></button>
-              </div>
-              <div class="toggle-row">
-                <div><strong>Native Windows voice</strong><small>Local System.Speech — starts muted</small></div>
-                <button type="button" class="switch" role="switch" aria-checked="false" data-privacy-toggle="voice" aria-label="Toggle local Windows voice"></button>
-              </div>
+      <section class="band setup" id="setup">
+        <div class="wide setup-grid">
+          <div>
+            <h2>Install it.</h2>
+            <div class="os-tabs" role="group" aria-label="Install method">
+              <button type="button" data-install-os="npm" aria-pressed="true">npm</button>
+              <button type="button" data-install-os="windows" aria-pressed="false">Windows</button>
+              <button type="button" data-install-os="macos" aria-pressed="false">macOS</button>
+              <button type="button" data-install-os="linux" aria-pressed="false">Linux</button>
             </div>
-
-            <div class="flow-panel">
-              <svg class="flow-svg" viewBox="0 0 620 260" role="img" aria-label="Interactive data flow boundary diagram">
-                <rect x="12" y="16" width="320" height="228" rx="14" class="svg-local-zone" stroke-dasharray="5 4" />
-                <text x="28" y="40" class="svg-label-local" font-size="11" font-family="monospace" font-weight="700">ON YOUR COMPUTER (LOCAL)</text>
-
-                <rect x="380" y="16" width="228" height="228" rx="14" class="svg-ext-zone" stroke-dasharray="5 4" id="extBoundary" />
-                <text x="396" y="40" class="svg-label-muted" font-size="11" font-family="monospace" font-weight="700" id="extBoundaryLabel">EXTERNAL (OFF)</text>
-
-                <rect x="34" y="96" width="120" height="68" rx="10" class="svg-node is-local" />
-                <text x="94" y="126" text-anchor="middle" class="svg-label" font-size="13" font-weight="600">Quasnooze</text>
-                <text x="94" y="146" text-anchor="middle" class="svg-label-muted" font-size="10.5" font-family="monospace">Control Room</text>
-
-                <rect x="196" y="64" width="114" height="48" rx="9" class="svg-node is-local" />
-                <text x="253" y="92" text-anchor="middle" class="svg-label" font-size="12">Ollama + RAG</text>
-
-                <rect x="196" y="148" width="114" height="48" rx="9" class="svg-node is-local" />
-                <text x="253" y="176" text-anchor="middle" class="svg-label" font-size="12">Files &amp; Voice</text>
-
-                <line x1="154" y1="118" x2="196" y2="88" stroke="#4dffb5" stroke-width="2" />
-                <line x1="154" y1="142" x2="196" y2="172" stroke="#4dffb5" stroke-width="2" id="lineVoice" opacity="0.5" />
-
-                <rect x="404" y="60" width="180" height="44" rx="9" class="svg-node" id="nodeCloud" />
-                <text x="494" y="86" text-anchor="middle" class="svg-label-muted" font-size="12" id="textCloud">Cloud Model API</text>
-
-                <rect x="404" y="114" width="180" height="44" rx="9" class="svg-node" id="nodeSearch" />
-                <text x="494" y="140" text-anchor="middle" class="svg-label-muted" font-size="12" id="textSearch">Web Search</text>
-
-                <rect x="404" y="168" width="180" height="44" rx="9" class="svg-node" id="nodeMsg" />
-                <text x="494" y="194" text-anchor="middle" class="svg-label-muted" font-size="12" id="textMsg">Messaging Apps</text>
-
-                <line x1="310" y1="88" x2="404" y2="82" stroke="#f5b971" stroke-width="2" stroke-dasharray="4 4" id="lineCloud" opacity="0.14" />
-                <line x1="310" y1="128" x2="404" y2="136" stroke="#f5b971" stroke-width="2" stroke-dasharray="4 4" id="lineSearch" opacity="0.14" />
-                <line x1="310" y1="168" x2="404" y2="190" stroke="#f5b971" stroke-width="2" stroke-dasharray="4 4" id="lineMsg" opacity="0.14" />
-              </svg>
-
-              <div class="callout" style="margin:0" id="privacySummary" role="status">
-                Default posture: nothing leaves your computer. Cloud models, web search, and messaging stay off until you opt in.
-              </div>
-              <a class="text-link" style="margin:0" href="trust/">Inspect Trust Center &amp; security audit →</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 08 · Experience 04 — Performance Laboratory -->
-      <section id="benchmarks" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Performance laboratory</div>
-            <h2>Measured results. Transparent limits.</h2>
-            <p>Every percentage carries its sample size and offline reproduce command — loaded directly from repo fixtures.</p>
-          </div>
-
-          <div class="kpi-strip" style="margin-bottom:18px">
-            <div class="kpi-card"><div class="k">Fast routing</div><div class="v tabular">31/31</div><div class="n">n = 59 utterances</div></div>
-            <div class="kpi-card"><div class="k">Misroutes</div><div class="v tabular">0/28</div><div class="n">Negative traps</div></div>
-            <div class="kpi-card"><div class="k">Faults caught</div><div class="v tabular">20/20</div><div class="n">0 silent wrong-successes</div></div>
-            <div class="kpi-card"><div class="k">Median speed</div><div class="v tabular">4.3 ms</div><div class="n">p95 7.9 ms (n = 50)</div></div>
-          </div>
-
-          <div class="bench-panel">
-            <div class="tab-bar" role="group" aria-label="Filter benchmark metrics">
-              <button type="button" class="tab-btn" data-bench-tab="all" aria-pressed="true">All measured</button>
-              <button type="button" class="tab-btn" data-bench-tab="routing" aria-pressed="false">Routing &amp; Verify</button>
-              <button type="button" class="tab-btn" data-bench-tab="retrieval" aria-pressed="false">Retrieval</button>
-              <button type="button" class="tab-btn" data-bench-tab="speech" aria-pressed="false">Speech (synthetic)</button>
-            </div>
-
-            <div class="bar-chart" id="benchBars" aria-live="polite"></div>
-
-            <div class="cmd-inline">
-              <code id="benchCmd">node --test test/verify.test.js</code>
-              <button type="button" class="btn btn-sm" data-copy-target="benchCmd" data-copy-status="benchCopyStatus">Copy</button>
-            </div>
-            <p class="muted" id="benchCopyStatus" role="status" style="margin:0;font-size:12.5px"></p>
-
-            <div class="callout" style="margin:0">
-              <strong>Honest limits:</strong> synthetic speech drops to <strong>70.0%</strong> on numbers &amp; names and <strong>66.7%</strong> in noise.
-              Physical-microphone acceptance on Windows hardware is currently <strong>not run (withheld)</strong>.
-              <span id="suiteSummary">Regression suite: 1,667/1,667 passing (170 files).</span>
-              <a href="https://github.com/Quasynvo/Quasnooze/blob/main/docs/RESULTS.md" style="color:var(--ice)">Full report ↗</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 09 · Experience 05 — Find Your Perfect Setup -->
-      <section id="hardware" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Find your perfect setup</div>
-            <h2>Match the right local model to your machine.</h2>
-            <p>Mirrors <code>src/model-choice.js</code> directly — calculated in your browser, nothing collected or transmitted.</p>
-          </div>
-
-          <div class="hw-grid">
-            <div class="card hw-form">
-              <div>
-                <div class="range-label"><label for="advRam">System RAM</label><strong id="advRamVal">8 GB</strong></div>
-                <input type="range" id="advRam" min="4" max="32" step="4" value="8" />
-              </div>
-              <div>
-                <div class="range-label"><label for="advDisk">Free disk space</label><strong id="advDiskVal">20 GB</strong></div>
-                <input type="range" id="advDisk" min="2" max="60" step="1" value="20" />
-              </div>
-              <div>
-                <label for="advOs" style="display:block;font-size:13.5px;margin-bottom:6px">Operating system</label>
-                <select id="advOs">
-                  <option value="windows" selected>Windows 10/11</option>
-                  <option value="macos">macOS (Apple Silicon / Intel)</option>
-                  <option value="linux">Linux</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="card hw-result">
-              <div>
-                <div class="section-kicker" style="margin-bottom:6px">Recommended local model</div>
-                <div class="hw-model" id="hwModel">qwen3:4b</div>
-                <p id="hwDetails" style="margin:6px 0 0;color:var(--text-soft)"></p>
-                <p id="hwWarning" class="muted" style="margin:8px 0 0;font-size:13.5px"></p>
-              </div>
-              <div class="cmd-inline">
-                <code id="hwPullCmd">ollama pull qwen3:4b</code>
-                <button type="button" class="btn btn-sm" data-copy-target="hwPullCmd" data-copy-status="hwCopyStatus">Copy</button>
-              </div>
-              <p class="muted" id="hwCopyStatus" role="status" style="margin:0;font-size:12px"></p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 10 · Platform-Specific Installation -->
-      <section id="setup" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Quick Start</div>
-            <h2>Up and running in 30 seconds.</h2>
-            <p>Install from npm or clone the repository. Node.js 22+ required. Zero runtime dependencies.</p>
-          </div>
-
-          <div class="tab-bar" role="group" aria-label="Install method">
-            <button type="button" class="tab-btn" data-install-os="npm" aria-pressed="true">npm (fastest)</button>
-            <button type="button" class="tab-btn" data-install-os="windows" aria-pressed="false">Windows</button>
-            <button type="button" class="tab-btn" data-install-os="macos" aria-pressed="false">macOS</button>
-            <button type="button" class="tab-btn" data-install-os="linux" aria-pressed="false">Linux</button>
-          </div>
-
-          <div class="terminal">
-            <div class="terminal-head">
-              <span id="installOsLabel">NPM · NODE 22+</span>
+            <div class="shell">
+              <pre><code id="installCommands"></code></pre>
               <button type="button" class="btn btn-sm" data-copy-target="installCommands" data-copy-status="installCopyStatus">Copy</button>
             </div>
-            <pre><code id="installCommands"></code></pre>
-            <div class="terminal-foot" id="installNote"></div>
+            <p id="installNote"></p>
+            <p class="sr-only" id="installCopyStatus" role="status"></p>
           </div>
-          <p class="muted" id="installCopyStatus" role="status" style="margin:8px 0 0;font-size:12.5px"></p>
-        </div>
-      </section>
-
-      <!-- 11 · Developer Ecosystem -->
-      <section id="developers" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Developer ecosystem</div>
-            <h2>Zero dependencies. Composable primitives.</h2>
-            <p>Drop Quasnooze’s verifier into any agent stack via stdio MCP, JavaScript ESM, or the CLI.</p>
-          </div>
-
-          <div class="grid-3">
-            <article class="card">
-              <span class="mono" style="font-size:11px;color:var(--emerald)">MCP SERVER</span>
-              <h3 style="margin-top:8px">quasnooze verify-mcp</h3>
-              <p>Expose independent read-back verification over stdio MCP for Claude Desktop or custom agents.</p>
-            </article>
-            <article class="card">
-              <span class="mono" style="font-size:11px;color:var(--ice)">PURE ESM CORE</span>
-              <h3 style="margin-top:8px">verify-core.js</h3>
-              <p>Zero host imports, never mutates inputs, fails closed on missing evidence — runs in Node and browsers.</p>
-            </article>
-            <article class="card">
-              <span class="mono" style="font-size:11px;color:var(--amber)">CLI &amp; AUDIT</span>
-              <h3 style="margin-top:8px">Scriptable tooling</h3>
-              <p><code>doctor</code>, <code>capabilities</code>, <code>export</code>, <code>cost</code>, <code>audit</code>, and previewable support bundles.</p>
-            </article>
-          </div>
-          <a class="text-link" href="developers/">Read SDK, MCP &amp; CLI docs →</a>
-        </div>
-      </section>
-
-      <!-- 12 · Open-Source Community -->
-      <section id="community" class="section section-divider">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Open source</div>
-            <h2>Built in public under MIT.</h2>
-            <p>Numbers come from the latest repository snapshot, so this page never calls GitHub from your browser.</p>
-          </div>
-
-          <div class="kpi-strip" id="communityStats">
-            <div class="kpi-card"><div class="k">Stars</div><div class="v tabular" id="statStars">12</div><div class="n">GitHub</div></div>
-            <div class="kpi-card"><div class="k">Forks</div><div class="v tabular" id="statForks">16</div><div class="n">GitHub</div></div>
-            <div class="kpi-card"><div class="k">Open issues</div><div class="v tabular" id="statIssues">47</div><div class="n">Tracked publicly</div></div>
-            <div class="kpi-card"><div class="k">Contributors</div><div class="v tabular" id="statContribs">9</div><div class="n">MIT licensed</div></div>
-          </div>
-
-          <div class="pr-list" id="recentPrs"></div>
-
-          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px">
-            <a class="text-link" style="margin:0" href="community/">Community hub →</a>
-            <a class="text-link" style="margin:0" href="releases/">Releases &amp; milestones →</a>
-            <a class="text-link" style="margin:0" href="roadmap/">Capability roadmap →</a>
-            <a class="text-link" style="margin:0" href="https://github.com/Quasynvo/Quasnooze/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues ↗</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- 13 · Final Call to Action -->
-      <section class="final-cta">
-        <div class="container">
-          <div class="final-cta-card">
-            <div class="section-kicker" style="justify-content:center">Start local. Verify everything.</div>
-            <h2>Ready to stop trusting blind “Done” replies?</h2>
-            <p class="muted" style="max-width:50ch;margin:14px auto 26px;font-size:1.05rem">
-              Try the interactive browser preview, run <code>quasnooze verify</code> in ten seconds, or inspect every line of code on GitHub.
-            </p>
-            <div class="cr-cta-row" style="margin-top:0">
-              <a class="btn btn-primary" href="#setup">Get started →</a>
-              <a class="btn" href="demo/">Open browser preview</a>
-              <a class="btn btn-ghost" href="compare/">Compare alternatives</a>
+          <div class="fit" id="hardware">
+            <h3>Which AI model fits my computer?</h3>
+            <label class="fit-row" for="advRam"><span>Memory</span><strong id="advRamVal">8 GB</strong></label>
+            <input type="range" id="advRam" min="4" max="32" step="4" value="8" />
+            <label class="fit-row" for="advDisk"><span>Free disk space</span><strong id="advDiskVal">20 GB</strong></label>
+            <input type="range" id="advDisk" min="2" max="60" step="1" value="20" />
+            <output class="fit-model" id="hwModel" for="advRam advDisk">qwen3:4b</output>
+            <p id="hwWarning"></p>
+            <div class="shell shell-sm">
+              <pre><code id="hwPullCmd">ollama pull qwen3:4b</code></pre>
+              <button type="button" class="btn btn-sm" data-copy-target="hwPullCmd" data-copy-status="hwCopyStatus">Copy</button>
             </div>
+            <p class="sr-only" id="hwCopyStatus" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band people" id="community">
+        <div class="wide">
+          <h2>Built by <span id="peopleCount">21</span> people, in the open.</h2>
+          <p class="people-names" id="peopleNames"></p>
+          <div class="people-links">
+            <a class="btn btn-primary" href="https://github.com/RANJITHROSAN17/Quasnooze/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Pick a first issue</a>
+            <a class="btn" href="https://github.com/RANJITHROSAN17/Quasnooze">Star on GitHub</a>
+            <a class="text-link" href="community/">Community</a>
+            <a class="text-link" href="developers/">For developers</a>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Footer -->
     <footer class="site-footer">
-      <div class="container">
+      <div class="wide">
         <div class="footer-grid">
           <div>
-            <a class="wordmark" href="https://github.com/Quasynvo">
-              <img src="assets/quasynvo-logo.png" width="28" height="28" alt="Quasynvo logo" />
-              <span>Quasnooze<small>ASK. APPROVE. VERIFY.</small></span>
-            </a>
-            <p class="muted" style="font-size:13px;margin:10px 0 0;max-width:30ch">
-              Open source under MIT. Engineering preview, not production ready yet.
-            </p>
-            <p class="muted" id="langNote" style="font-size:12px;margin:8px 0 0"></p>
+            <a class="wordmark" href="./"><img src="assets/quasynvo-logo.png" width="32" height="32" alt="" /><span>Quasnooze</span></a>
+            <p class="muted">MIT licensed. An early preview, not ready for production yet.</p>
+            <p class="muted" id="langNote"></p>
           </div>
-          <div class="footer-col">
-            <h4>Product</h4>
-            <a href="demo/">Browser Preview</a>
-            <a href="demo/verify.html">24-Case Verifier Lab</a>
+          <nav class="footer-col" aria-label="Product">
+            <h3>Product</h3>
+            <a href="demo/">Browser preview</a>
+            <a href="demo/verify.html">24-case checker lab</a>
             <a href="challenge/">AI Trust Challenge</a>
-            <a href="use-cases/">Use Cases</a>
-            <a href="compare/">Compare Tools</a>
-          </div>
-          <div class="footer-col">
-            <h4>Engineering</h4>
-            <a href="docs/">Documentation Hub</a>
-            <a href="developers/">SDK, MCP &amp; CLI</a>
-            <a href="trust/">Trust &amp; Security</a>
-            <a href="roadmap/">Capability Roadmap</a>
-          </div>
-          <div class="footer-col">
-            <h4>Project</h4>
+            <a href="use-cases/">Use cases</a>
+            <a href="compare/">Compare</a>
+          </nav>
+          <nav class="footer-col" aria-label="Project">
+            <h3>Project</h3>
+            <a href="docs/">Docs</a>
+            <a href="developers/">Developers</a>
+            <a href="trust/">Security</a>
+            <a href="roadmap/">Roadmap</a>
             <a href="releases/">Releases</a>
-            <a href="community/">Community</a>
-            <a href="https://github.com/Quasynvo/Quasnooze">GitHub Source ↗</a>
-            <a href="https://github.com/Quasynvo/Quasnooze/blob/main/LICENSE">MIT License ↗</a>
-          </div>
+          </nav>
           <div class="footer-col">
-            <h4>Preferences</h4>
-            <div class="lang-switch" role="group" aria-label="Language preview" style="margin-bottom:8px">
+            <h3>Settings</h3>
+            <div class="lang-switch" role="group" aria-label="Language">
               <button type="button" data-lang="en" aria-pressed="true">English</button>
               <button type="button" data-lang="ta" lang="ta" aria-pressed="false">தமிழ்</button>
               <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
             </div>
-            <button type="button" class="btn btn-sm" id="themeToggle" aria-pressed="false" aria-label="Switch to light theme" style="width:fit-content">Light theme</button>
-            <button type="button" class="btn btn-sm" id="motion" aria-pressed="false" style="width:fit-content">Reduce motion</button>
+            <button type="button" class="btn btn-sm" id="themeToggle" aria-pressed="false">Dark theme</button>
+            <button type="button" class="btn btn-sm" id="motion" aria-pressed="false">Reduce motion</button>
           </div>
-        </div>
-        <div class="footer-bottom">
-          <span>© 2026 Quasynvo · Zero third-party trackers</span>
-          <span>Press <code>Ctrl + K</code> to jump anywhere</span>
         </div>
       </div>
     </footer>
@@ -814,15 +300,13 @@
     <div class="cmdk-backdrop" id="cmdkBackdrop" role="dialog" aria-modal="true" aria-labelledby="cmdkLabel">
       <div class="cmdk-dialog">
         <div class="cmdk-input-wrap">
-          <span class="mono" style="color:var(--emerald)">⌘</span>
           <label for="cmdkInput" id="cmdkLabel" class="sr-only">Command palette search</label>
-          <input type="text" class="cmdk-input" id="cmdkInput" placeholder="Jump to section, run fault test, toggle theme..." autocomplete="off" />
+          <input type="text" class="cmdk-input" id="cmdkInput" placeholder="Where to?" autocomplete="off" />
           <button type="button" class="icon-btn" id="closeCmdk" aria-label="Close command palette">Esc</button>
         </div>
         <div class="cmdk-list" id="cmdkList" role="listbox"></div>
         <div class="cmdk-foot">
           <span>↑↓ navigate · Enter select</span>
-          <span>Zero external search</span>
         </div>
       </div>
     </div>

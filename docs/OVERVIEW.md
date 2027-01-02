@@ -38,7 +38,7 @@ For npm users, run `quasnooze setup`, `quasnooze doctor`, and `quasnooze` instea
 
 ## Verification detail
 
-The [verifier lab](https://quasynvo.github.io/Quasnooze/demo/verify.html) demonstrates the three verdicts (Verified, Contradicted, Unverified). The standalone [MCP verifier](VERIFIED-EXECUTION.md) can also be used by another MCP-compatible client:
+The [verifier lab](https://ranjithrosan17.github.io/Quasnooze/demo/verify.html) demonstrates the three verdicts (Verified, Contradicted, Unverified). The standalone [MCP verifier](VERIFIED-EXECUTION.md) can also be used by another MCP-compatible client:
 
 ```json
 {

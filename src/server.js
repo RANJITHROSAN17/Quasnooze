@@ -495,9 +495,6 @@ export function lanAddresses({ getInterfaces = networkInterfaces } = {}) {
     ifaces = getInterfaces() || {};
   } catch {
     // Restricted environments (containers, hardened sandboxes) can deny
-    // network interface enumeration (e.g. UV_EACCES / ENOENT / EPERM).
-    // Omit discovered LAN addresses rather than failing loopback requests
-    // or broadening the allowlist.
     return [];
   }
   const out = [];
@@ -958,10 +955,6 @@ async function handleApi(req, res, url) {
     const lastEventId = String(req.headers["last-event-id"] || body.lastEventId || "").trim() || null;
 
     // Speech-recognition confidence as the client carried it (issue #171): a
-    // number 0..1 when the recogniser reported one, `null` when speech arrived
-    // without a score (unknown — never confident), and absent for typed input,
-    // where the clarification question must never fire. Anything unparseable
-    // degrades to unknown, not to high.
     const confidence = Object.hasOwn(body, "confidence")
       ? (Number.isFinite(body.confidence) && body.confidence >= 0 && body.confidence <= 1 ? body.confidence : null)
       : undefined;
@@ -1007,11 +1000,6 @@ async function handleApi(req, res, url) {
     let speculative = null;
 
     // Approval replies typed into the panel ("yes" / "no").
-    //
-    // This must RETURN. It used to fall through, so "yes" answered the prompt
-    // *and* started a second agent turn with the word "yes" as the question —
-    // two runs interleaving on one session file, the second reply landing above
-    // the first. The chat channels never had this bug because router.js returns.
     if (pendingApprovalsFor(sessionId).length) {
       const yes = /^(yes|y|allow|ok|approve)$/i.test(text);
       const no = /^(no|n|deny|stop|cancel)$/i.test(text);
@@ -1033,10 +1021,6 @@ async function handleApi(req, res, url) {
       }
       const attachments = takeAttachments(body.attachments, sessionId);
       // Barge-in / stop / closed tab: explicit cancellation arrives through
-      // POST /api/chat/cancel (or socket close for legacy non-idempotent clients),
-      // stopping the provider request and any queued tool (issue #169).
-      // Cancellation is not approval: this signal can only ever reach
-      // `answerApproval(id, false)` inside the agent, never widen a permission.
 
       const result = await runAgent({
         sessionId,
@@ -1853,7 +1837,7 @@ async function handleApi(req, res, url) {
     const items = [
       { id: "service", label: "Quasnooze local service", ok: true, detail: "Running on this computer." },
       { id: "ollama", label: "Local AI engine (Ollama)", ok: ollamaOk, detail: ollamaOk ? "Reachable on localhost." : "Not running — start Ollama for open-ended AI chat.", fix: "Install or start Ollama, then click Re-check." },
-      { id: "model", label: "Local AI model installed", ok: modelPresent, detail: modelPresent ? `${diag.ollama.models.length} model(s) installed.` : "No local model detected yet.", fix: "Pull a recommended model (e.g. ollama pull qwen3:4b) or use Setup." },
+      { id: "model", label: "Local AI model installed", ok: modelPresent, detail: modelPresent ? `${diag.ollama.models.length} model(s) installed.` : "No local model detected yet.", fix: "Pull a recommended model (e.g. ollama pull qwen4:8b) or use Setup." },
       { id: "voice", label: "Local voice engine", ok: localVoice, detail: localVoice ? "At least one local voice option is available." : "Voice is optional — typed chat always works.", fix: "Run Voice Calibration or start Quasnooze Desktop on Windows." },
     ];
     return json(res, 200, {
@@ -2082,9 +2066,6 @@ async function handleApi(req, res, url) {
   }
 
   // ─── Verified recovery execution ───
-  // Plans are always rebuilt from the stored workflow execution — never from
-  // client-supplied receipts — and execution requires the single-use,
-  // digest-bound approval grant issued by /api/recovery-plan/analyze.
   function planForStoredExecution(executionId) {
     const state = loadWorkflowsState() || {};
     const exec = (Array.isArray(state.executions) ? state.executions : []).find((e) => e.executionId === executionId);
@@ -2379,12 +2360,6 @@ export function createQuasnoozeServer() {
       // code; anything exception-shaped goes to the log, where it helps.
       const message = STATUS_TEXT[status] || (status >= 500 ? "internal error — see the server log" : "request refused");
       // `req.url` here, not the parsed `url`: this catch also covers the case
-      // where parsing the URL itself is what threw. The line is passed as a
-      // constant format with args rather than interpolated, and the URL is
-      // scrubbed of control bytes first, so a request can neither slip a
-      // newline into the log nor smuggle a %s into the format.
-      // Nothing derived from the request reaches the log — not the URL, not
-      // even its length. A method from a fixed set, the status, and the error.
       console.error("[quasnooze] %s request failed %d:", methodOf(req.method), status, err);
       if (!res.headersSent) json(res, status, { error: message });
       else res.end();
@@ -2401,9 +2376,6 @@ async function respond(req, res) {
     const origin = originAllowed(req, names);
 
     // Reflect an Origin only when it is *this* server's own origin — same host
-    // AND same port. Matching on hostname alone let any page on any loopback
-    // port read our responses; a same-origin request needs no CORS headers at
-    // all, so this is strictly narrower and nothing legitimate loses access.
     const selfHost = hostnameOf(req.headers.host);
     let selfPort = config.port ? String(config.port) : "";
     if (req.headers.host) {

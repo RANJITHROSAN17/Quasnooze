@@ -28,7 +28,7 @@ verified execution — an agent that checks its work before saying
 | Chat platforms | Telegram, Discord, Slack, Matrix, WhatsApp (opt-in bridges) + web UI + Windows voice preview (starts muted) | Telegram, Discord, Slack, WhatsApp, Signal, CLI from a single gateway; voice-memo transcription; desktop (macOS/Windows/Linux) and mobile apps (its README) | "Any OS. Any Platform." (its tagline) — detail in its repo |
 | Scheduling | Reminders/schedules on disk, delivered locally | Built-in cron with delivery to any platform (its README) | See its repo/docs — re-verify at publish |
 | MCP | Client for third-party MCP servers (untrusted servers approval-gated, `src/mcp.js`) **and** a standalone read-only verifier server (`quasnooze verify-mcp`, six tools) | MCP tool support per its docs | See its repo/docs — re-verify at publish |
-| Runtime / install | Node.js 22+, **zero runtime dependencies**, `npm install -g @quasynvo/quasnooze` | One-line installers; Python-3.14-era environment via uv (its README) | See its repo |
+| Runtime / install | Node.js 22+, **zero runtime dependencies**, `npm install -g quasnooze` | One-line installers; Python-3.14-era environment via uv (its README) | See its repo |
 | License | MIT | MIT (its README) | See its repo |
 | Maturity (honest) | Engineering preview; 1,781 tests; physical-mic numbers withheld until hardware runs exist | Large, fast-moving project (hundreds of thousands of stars — check live) | Very large project (397K stars at draft time — check live) |
 
@@ -60,4 +60,4 @@ Quasnooze: [README](../../README.md) · [RESULTS](../RESULTS.md) ·
 [its repo](https://github.com/openclaw/openclaw).
 
 _Run the proof yourself (30 seconds, no model):_
-`npm install -g @quasynvo/quasnooze && quasnooze verify`
+`npm install -g quasnooze && quasnooze verify`

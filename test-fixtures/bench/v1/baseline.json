@@ -2,11 +2,11 @@
   "kind": "quasnooze-bench",
   "schema_version": 1,
   "suite": {
-    "tests": 2080,
-    "pass": 2077,
+    "tests": 2129,
+    "pass": 2121,
     "fail": 0,
-    "skipped": 3,
-    "files": 209
+    "skipped": 8,
+    "files": 211
   },
   "fast_path": {
     "corpus": 59,
@@ -39,5 +39,18 @@
     "accented": 0.75,
     "noisy": 0.75,
     "numbers_names": 0.7
+  },
+  "features": {
+    "parallel_tools_batched": 3,
+    "parallel_tools_expected": 3,
+    "parallel_tools_batches": 1,
+    "parallel_tools_all_ran": true,
+    "parallel_tools_settled_in_order": true,
+    "telemetry_captured": 2,
+    "telemetry_fields": 2,
+    "retry_scenarios": 3,
+    "retry_passed": 3,
+    "defaults_total": 5,
+    "defaults_passed": 5
   }
 }

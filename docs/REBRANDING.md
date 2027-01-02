@@ -49,7 +49,7 @@ Run `python3 scripts/build-brand-assets.py` with Python 3 and Pillow to rebuild 
 
 The static website copies the shared engine into `site/assets/` during the asset build; edit `public/visualizer.js`, not the generated copy. The website remains a product explanation with synthetic previews. It does not call a model, capture audio or execute tools.
 
-Metadata still uses `@quasynvo/quasnooze`. This refresh does not publish an npm package, deploy GitHub Pages or push to the upstream repository. Use the Git checkout until a release is published and verified.
+Metadata still uses `quasnooze`. This refresh does not publish an npm package, deploy GitHub Pages or push to the upstream repository. Use the Git checkout until a release is published and verified.
 
 ## Verification-first positioning evaluation (`#346`)
 

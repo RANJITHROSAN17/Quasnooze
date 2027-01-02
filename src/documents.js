@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { join, extname, relative, isAbsolute } from "node:path";
 import { extract } from "./attachments.js";
 import { SKIP_DIRS } from "./scan.js";
+import { hybridRetrieve } from "./retrieval.js";
 
 const TYPES = new Set([".txt", ".md", ".markdown", ".rst", ".csv", ".pdf", ".docx"]);
 export const DOCUMENT_LIMITS = Object.freeze({
@@ -15,7 +16,6 @@ export const DOCUMENT_LIMITS = Object.freeze({
 const terms = (text) => text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
 
 // LRU is only an optimization, never an authority. Every search re-walks the
-// folder, re-applies the caller's policy and opens/fstats each candidate.
 const cache = new Map();
 let cacheWeight = 0;
 function forget(path) {
@@ -36,8 +36,6 @@ function signature(stat) {
 }
 
 // Split long lines as well as groups of lines; unlike clipping a 24-line group,
-// this never silently loses the rest of a long line. Line numbers on PDF/DOCX
-// refer to extracted text, not physical page or Word line numbers.
 function makeChunks(path, text, extracted) {
   const chunks = [];
   let parts = [], length = 0, start = 1, end = 1;
@@ -79,7 +77,7 @@ function makeChunks(path, text, extracted) {
  * component where supported. Like the other file tools this is not an OS
  * sandbox against concurrent replacement of parent directories.
  */
-export async function searchDocuments({ path, query, resolvePath, limit = 5 }) {
+export async function searchDocuments({ path, query, resolvePath, limit = 5, ollamaUrl = null, embedModel = null, rerankModel = null }) {
   if (typeof query !== "string" || query.length > 1000 || !terms(query).length) {
     throw new Error("Provide a query containing words (maximum 1,000 characters).");
   }
@@ -113,8 +111,6 @@ export async function searchDocuments({ path, query, resolvePath, limit = 5 }) {
         bytes += Number(stat.size);
         const sig = signature(stat);
         // Some filesystems give two different writes identical timestamps and
-        // sizes. Hash the bounded bytes too; metadata alone can return stale
-        // evidence. Reuse still avoids extraction, chunking and tokenization.
         const buffer = Buffer.alloc(Number(stat.size) + 1);
         let n = 0;
         while (n < buffer.length) {
@@ -166,26 +162,16 @@ export async function searchDocuments({ path, query, resolvePath, limit = 5 }) {
     const rel = relative(root, key);
     if (rel && !rel.startsWith("..") && !isAbsolute(rel) && !seen.has(key)) forget(key);
   }
-  const words = [...new Set(terms(query))];
-  const frequencies = new Map(words.map((w) => [w, chunks.reduce((n, c) => n + Number(c.counts.has(w)), 0)]));
-  const averageLength = chunks.reduce((sum, c) => sum + c.length, 0) / (chunks.length || 1);
-  const k1 = 1.2, b = 0.75;
-  const hits = chunks.map((c) => ({ ...c, score: words.reduce((score, w) => {
-    const tf = c.counts.get(w) || 0, df = frequencies.get(w);
-    if (!tf) return score;
-    const idf = Math.log(1 + (chunks.length - df + 0.5) / (df + 0.5));
-    return score + idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * c.length / (averageLength || 1)));
-  }, 0) }))
-    // Coverage gate: a passage that matches only a minority of the query's
-    // terms is vocabulary overlap, not evidence. Returning it teaches the
-    // agent to answer questions the corpus cannot answer ("travel
-    // teleportation allowance" used to return the travel and meals
-    // policies). Half the terms is the floor that keeps every labelled
-    // relevant passage in the evaluation corpus while refusing that case;
-    // single-term queries are unaffected (coverage is 0 or 1).
-    .filter((c) => c.score > 0 && words.filter((w) => c.counts.has(w)).length * 2 >= words.length)
-    .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path) || a.start - b.start)
-    .slice(0, Math.max(1, Math.min(8, Math.floor(Number(limit) || 5))))
-    .map(({ counts, length, ...hit }) => hit);
+  // ── Hybrid retrieval: BM25 + dense embedding → RRF → cross-encoder ──
+  const limitNum = Math.max(1, Math.min(8, Math.floor(Number(limit) || 5)));
+  const ranked = await hybridRetrieve(chunks, query, {
+    ollamaUrl: resolvePath.ollamaUrl || null,
+    embedModel: resolvePath.embedModel || null,
+    rerankModel: resolvePath.rerankModel || null,
+    limit: limitNum,
+  });
+  const hits = ranked
+    .map(({ counts, length, ...hit }) => hit)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.path.localeCompare(b.path) || a.start - b.start);
   return { hits, files, chunks: chunks.length, skipped, truncated, reused, indexed };
 }

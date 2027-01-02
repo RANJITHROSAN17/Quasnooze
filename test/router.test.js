@@ -59,7 +59,9 @@ test("the first backend that answers wins and the rest are never called", async 
 test("primary fails, secondary answers, and the turn is marked degraded", async () => {
   const primary = fake("ollama", failWith(fromStatus(500, "boom", { provider: "ollama" })));
   const secondary = fake("openai", okWith("openai", "from the cloud"));
-  const router = new ResilientRouter([primary, secondary], { now: ticks() });
+  // maxRetries: 0 keeps this test on the failover-only contract: one attempt
+  // per backend, no retry. The retry budget is exercised separately below.
+  const router = new ResilientRouter([primary, secondary], { now: ticks(), maxRetries: 0 });
 
   const routed = await router.run([{ role: "user", content: "hi" }]);
 
@@ -70,16 +72,91 @@ test("primary fails, secondary answers, and the turn is marked degraded", async 
   assert.equal(routed.attempts[0].code, CODES.UPSTREAM_BROKEN);
 });
 
+test("a transient failure is retried on the same backend before failover", async () => {
+  // The primary fails twice (transient), then answers. The retry budget
+  // (default 2) should keep it on the same backend rather than failing over
+  // to the cloud — faster and cheaper when the outage clears in seconds.
+  let primaryCalls = 0;
+  const primary = {
+    name: "ollama",
+    provider: "ollama",
+    async chat(messages, options = {}) {
+      primaryCalls++;
+      if (primaryCalls < 3) throw fromStatus(503, "overloaded", { provider: "ollama" });
+      return okWith("ollama", "recovered locally")();
+    },
+  };
+  const secondary = fake("openai", okWith("openai", "from the cloud"));
+  const router = new ResilientRouter([primary, secondary], {
+    now: ticks(),
+    sleep: () => Promise.resolve(), // no real waiting in tests
+  });
+
+  const routed = await router.run([{ role: "user", content: "hi" }]);
+
+  assert.equal(routed.result.content, "recovered locally", "the retry caught the transient outage");
+  assert.equal(routed.provider, "ollama");
+  assert.equal(primaryCalls, 3, "two retries plus the first attempt");
+  assert.equal(secondary.calls, 0, "no cloud failover when the local backend recovered");
+  assert.equal(routed.degraded, false, "a recovered retry is not a degraded turn");
+});
+
+test("the retry budget is bounded: a dead backend fails over, never stalls the turn", async () => {
+  const primary = fake("ollama", failWith(fromStatus(503, "dead", { provider: "ollama" })));
+  const secondary = fake("openai", okWith("openai", "from the cloud"));
+  const router = new ResilientRouter([primary, secondary], {
+    now: ticks(),
+    sleep: () => Promise.resolve(),
+  });
+
+  const routed = await router.run([{ role: "user", content: "hi" }]);
+
+  // Default maxRetries: 2 → three attempts on the primary, then the secondary.
+  assert.equal(primary.calls, 3, "the retry budget is hard-bounded");
+  assert.equal(secondary.calls, 1, "the next backend answers after the budget is spent");
+  assert.equal(routed.result.content, "from the cloud");
+});
+
+test("retryAfterSeconds from the provider is honoured and capped", async () => {
+  // A 429 with retry-after: 1 (1000 ms) should wait 1000 ms, not the
+  // exponential default. A huge retry-after is capped so it cannot stall.
+  let waitedMs = null;
+  let primaryCalls = 0;
+  const primary = {
+    name: "ollama",
+    provider: "ollama",
+    async chat(messages, options = {}) {
+      primaryCalls++;
+      throw fromStatus(429, "slow down", { provider: "ollama", retryAfterSeconds: 1 });
+    },
+  };
+  const secondary = fake("openai", okWith("openai"));
+  const router = new ResilientRouter([primary, secondary], {
+    now: ticks(),
+    sleep: (ms) => { waitedMs = ms; return Promise.resolve(); },
+  });
+
+  const routed = await router.run([{ role: "user", content: "hi" }]);
+
+  assert.equal(routed.result.content, "hello");
+  assert.equal(primaryCalls, 3, "the provider's retry window is retried, not skipped");
+  assert.equal(waitedMs, 1000, "the wait honours retry-after (capped)");
+});
+
 test("when every backend fails the primary's reason is thrown, with the whole trail", async () => {
   const primary = fake("ollama", failWith(fromStatus(429, "slow down", { provider: "ollama" })));
   const secondary = fake("openai", failWith(fromStatus(401, "bad key", { provider: "openai" })));
-  const router = new ResilientRouter([primary, secondary], { now: ticks() });
+  const router = new ResilientRouter([primary, secondary], { now: ticks(), sleep: () => Promise.resolve() });
 
   await assert.rejects(router.run([{ role: "user", content: "hi" }]), (err) => {
     assert.equal(err.code, CODES.RATE_LIMITED, "the primary's reason explains the turn");
     assert.equal(err.status, 429);
-    assert.equal(err.attempts.length, 2);
-    assert.deepEqual(err.attempts.map((a) => a.code), [CODES.RATE_LIMITED, CODES.NEED_AUTH]);
+    // Default budget: 3 attempts per backend (1 + 2 retries) = 6 total.
+    assert.equal(err.attempts.length, 6);
+    assert.deepEqual(err.attempts.map((a) => a.code), [
+      CODES.RATE_LIMITED, CODES.RATE_LIMITED, CODES.RATE_LIMITED,
+      CODES.NEED_AUTH, CODES.NEED_AUTH, CODES.NEED_AUTH,
+    ]);
     assert.match(err.hint, /rate limit/i);
     return true;
   });

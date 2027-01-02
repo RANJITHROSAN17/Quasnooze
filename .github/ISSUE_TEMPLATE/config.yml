@@ -1,14 +1,14 @@
 blank_issues_enabled: true
 contact_links:
   - name: "Good first issues (curated queue)"
-    url: "https://github.com/Quasynvo/Quasnooze/labels/good%20first%20issue"
+    url: "https://github.com/RANJITHROSAN17/Quasnooze/labels/good%20first%20issue"
     about: "Human-reviewed, self-contained tasks with exact file paths and verification commands."
   - name: "Your first contribution (step-by-step)"
-    url: "https://github.com/Quasynvo/Quasnooze/blob/main/docs/FIRST-CONTRIBUTION.md"
+    url: "https://github.com/RANJITHROSAN17/Quasnooze/blob/main/docs/FIRST-CONTRIBUTION.md"
     about: "Claim an issue, fork, branch, run one focused test, and open a first pull request."
   - name: "Report a security vulnerability privately"
-    url: "https://github.com/Quasynvo/Quasnooze/security/advisories/new"
+    url: "https://github.com/RANJITHROSAN17/Quasnooze/security/advisories/new"
     about: "Please do NOT open a public issue for security bugs — see SECURITY.md."
   - name: "📖 Setup & troubleshooting guide"
-    url: "https://github.com/Quasynvo/Quasnooze/blob/main/docs/GUIDE.md"
+    url: "https://github.com/RANJITHROSAN17/Quasnooze/blob/main/docs/GUIDE.md"
     about: "Run `npm run doctor` and `npm run brain` first to diagnose local setup issues."

@@ -1,6 +1,6 @@
 /**
  * tool-router.js — progressive, intent- and referent-aware tool schema routing
- * for constrained local context windows (e.g. 8,192 tokens on qwen3:4b).
+ * for constrained local context windows (e.g. 8,192 tokens on qwen4:8b).
  *
  * Instead of attaching all 41–51+ tool schemas (~4,500–5,100 tokens) to every
  * single message, route only:

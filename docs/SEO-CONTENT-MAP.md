@@ -38,3 +38,60 @@ prove the claim with a rerunnable command or a linked measured result
 - **Site vs repo:** the GitHub Pages site mirrors repo docs; new pages
   land in `docs/` first (single source), then surface on the site via
   the existing site-data sync.
+
+## Measurement
+
+GitHub repository traffic and Google Search Console are the only
+measurement sources. Do not add analytics scripts, pixels, or third-party
+trackers.
+
+A row appearing in this map is **not** evidence that the page ranks or
+receives search traffic.
+
+### Search Console workflow
+
+1. Verify the published site property in Google Search Console (owner step).
+2. Open **Performance → Search results**.
+3. Set the date filter to a **28-day** window.
+4. Inspect and record **Query**, **Page**, **Clicks**, **Impressions**,
+   **CTR**, and **Position** for the pages listed below.
+5. Export a dated snapshot (do not paste private query exports into public
+   issues or PRs without owner approval).
+
+### Baseline
+
+| Property / page | Window | Clicks | Impressions | CTR | Position | Dated baseline |
+|---|---|---:|---:|---:|---:|---|
+| `site/` (all published pages) | 28 days | not measured | not measured | not measured | not measured | not measured — no authorized export |
+| GitHub repo traffic | 14 days (GitHub default) | not measured | not measured | not measured | not measured | not measured — no authorized export |
+
+## Title and H1
+
+Each existing row maps to one primary search intent with a distinct title
+(under ~60 characters where practical) and an H1 matching the page rather
+than repeating the query string. Planned rows keep no title or H1 until the
+underlying page and evidence file exist. No `site/` HTML files are changed
+here; current headings below reflect existing repository pages and docs.
+
+| Long-tail query | Existing page / doc | Title | H1 |
+|---|---|---|---|
+| local-first AI assistant nodejs | `README.md` + [OVERVIEW.md](OVERVIEW.md) (`site/index.html`) | `Quasnooze — Ask. Approve. Verify.` | `Ask. Approve. Verify.` (site) / `Overview — detail moved from the README` (doc) |
+| ollama assistant no api key | [PROVIDERS.md](PROVIDERS.md) | `Ollama & Local Brain Providers — Quasnooze` | `Brain providers — local first, any cloud by key` |
+| ai agent verifies tool results read-back | [VERIFIED-EXECUTION.md](VERIFIED-EXECUTION.md) (`site/verify.html`) | `Verified Execution Read-Back — Quasnooze` | `Verified execution — the read-back, and why it has three states` |
+| mcp server verify agent actions | [submissions/mcp-directory-listing.md](submissions/mcp-directory-listing.md) (`site/developers/index.html`) | `Verify MCP Server for Agents — Quasnooze` | `MCP directory listings — submission packet` (doc) / `Portable verification for any agent stack.` (site) |
+| zero dependency mcp server node | `src/verifier-mcp.js` (same packet; pending listings) | planned — shares MCP packet until dedicated page ships | planned |
+| local voice assistant windows privacy | [DESKTOP.md](DESKTOP.md) | `Private Windows Voice Assistant — Quasnooze` | `Quasnooze resident assistant — Windows preview` |
+| tamil / hinglish / tanglish voice commands | [RESULTS.md](RESULTS.md) (synthetic bench only) | `Speech Benchmark Results — Quasnooze` | `Results — every number in the README, reproduced` |
+| document search with citations local | [MEMORY.md](MEMORY.md) | `Local Scoped Memory & Citations — Quasnooze` | `Local scoped memory` |
+| ai assistant that asks before changing files | `README.md` + `site/security/index.html` | `Trust & Security — Quasnooze Privacy Center` | `Privacy by architecture, honesty by policy.` |
+| hermes agent alternative local-first | — | planned | planned |
+| openclaw alternative privacy | — | planned | planned |
+| google workspace ai assistant local | — | planned | planned |
+| home assistant voice control local | — | planned | planned |
+| spotify control from ai assistant | — | planned | planned |
+
+## How to update this file
+
+When adding, renaming, or changing a mapped page, update its row (link,
+status, Title, and H1) in the same PR. Do not fill baseline metrics unless
+they come from a dated, owner-authorized export.

@@ -15,6 +15,7 @@ const { ensureData } = await import("../src/store.js"); ensureData();
 const server = createQuasnoozeServer(); await new Promise(r => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const headers = { "x-pinch-key": "desktop-test-key", "content-type": "application/json" };
+const post = body => fetch(base + '/api/memory', { method: 'POST', headers, body: JSON.stringify(body) });
 after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); rmSync(data, { recursive: true, force: true }); });
 
 test("desktop API has the existing key, Origin, Host and cookie-only defenses", async () => {
@@ -72,7 +73,6 @@ test("voice brand assets and the opt-in visualizer use correct MIME types", asyn
 });
 
 test("owner memory API isolates scopes and requires the existing authentication", async () => {
-  const post = body => fetch(base + '/api/memory', { method: 'POST', headers, body: JSON.stringify(body) });
   assert.equal((await fetch(base + '/api/memory?scope=project:sample')).status, 401);
   assert.equal((await post({ scope: 'project:sample', fact: 'old deadline', source: 'owner' })).status, 200);
   const selected = await (await fetch(base + '/api/memory?scope=project:sample', { headers })).json();
@@ -86,4 +86,41 @@ test("owner memory API isolates scopes and requires the existing authentication"
   assert.equal((await post({ scope: 'project:sample', forget: 'old deadline' })).status, 200);
   assert.deepEqual((await (await fetch(base + '/api/memory?scope=project:sample', { headers })).json()).facts, []);
   assert.equal((await fetch(base + '/api/memory?scope=bad', { headers })).status, 400);
+});
+
+test("owner memory API rejects bodies with nothing to do", async () => {
+  for (const body of [{}, { scope: 'project:malformed-test', fact: '' }]) {
+    const response = await post(body);
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.deepEqual(await response.json(), { error: 'nothing to do' }, JSON.stringify(body));
+  }
+});
+
+test("owner memory API rejects an empty correction", async () => {
+  const response = await post({ scope: 'project:malformed-test', correct: {} });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Active fact not found/);
+});
+
+test("owner memory API removes nothing for a whitespace-only forget", async () => {
+  const scope = 'project:malformed-forget-test';
+  // Seed a fact so that losing the empty-needle guard would remove something.
+  assert.equal((await post({ scope, fact: 'keep this fact', source: 'owner' })).status, 200);
+  const response = await post({ scope, forget: '   ' });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).removed, 0);
+});
+
+test("owner memory API rejects unsupported methods", async () => {
+  const response = await fetch(base + '/api/memory', { method: 'PUT', headers });
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: 'method not allowed' });
+});
+
+test("owner memory API rejects invalid JSON", async () => {
+  const response = await fetch(base + '/api/memory', { method: 'POST', headers, body: '{ invalid json' });
+  assert.equal(response.status, 400);
+  const { error } = await response.json();
+  assert.equal(typeof error, 'string');
+  assert.ok(error.trim().length > 0);
 });

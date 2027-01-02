@@ -2,7 +2,7 @@
 # STATUS: TEMPLATE — replace PLACEHOLDER_SHA256_UPDATE_ON_SIGNED_RELEASE
 # with the real SHA-256 digest of the signed release archive before submission.
 PackageIdentifier: Quasynvo.Quasnooze
-PackageVersion: 1.0.0
+PackageVersion: 1.1.1
 PackageLocale: en-US
 Publisher: Quasynvo
 PackageName: Quasnooze
@@ -18,7 +18,7 @@ Tags:
 Installers:
   - Architecture: x64
     InstallerType: portable
-    InstallerUrl: https://github.com/Quasynvo/Quasnooze/releases/download/v1.0.0/quasnooze-win-x64.zip
+    InstallerUrl: https://github.com/RANJITHROSAN17/Quasnooze/releases/download/v1.1.1/quasnooze-win-x64.zip
     InstallerSha256: PLACEHOLDER_SHA256_UPDATE_ON_SIGNED_RELEASE
 ManifestType: singleton
 ManifestVersion: 1.6.0

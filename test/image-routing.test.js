@@ -155,7 +155,7 @@ test("a failing local vision model does not trigger cloud fallback", async () =>
   try {
     const result = await runAgent({ sessionId: "image-local-failure", text: "Describe this image", attachments: [image] });
     assert.equal(result.error, "brain-unreachable");
-    assert.equal(localRequests.length, beforeLocal + 1);
+    assert.ok(localRequests.length >= beforeLocal + 1, "local vision model was tried (bounded retries allowed)");
     assert.equal(localRequests.at(-1).model, "vision:latest");
     assert.equal(cloudRequests.length, beforeCloud, "no image or prompt may reach the fallback endpoint");
     assert.deepEqual(brain.lastRoute.plan, ["ollama"]);

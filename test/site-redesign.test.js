@@ -41,6 +41,8 @@ const PAGES = [
 
 const JS_FILES = [
   "app.js",
+  "scene.js",
+  "receipt.js",
   "site-nav.js",
   "subpage.js",
   "playground-scenarios.js",
@@ -140,17 +142,19 @@ test("site/data/site-data.json is fresh and matches repo artifacts", () => {
 
 test("flagship landing page includes all required redesign sections, CSS parity, and sitemap covers subpages", () => {
   const index = readFileSync(join(site, "index.html"), "utf8");
-  for (const id of ["workspace", "voice-assistant", "architecture", "verify-playground", "benchmarks", "showcase", "privacy", "setup", "hardware", "community"]) {
+  for (const id of ["workspace", "voice-assistant", "verify-playground", "benchmarks", "showcase", "privacy", "setup", "hardware", "community"]) {
     assert.match(index, new RegExp(`id="${id}"`), `missing #${id} section`);
   }
   const sitemap = readFileSync(join(site, "sitemap.xml"), "utf8");
   for (const route of ["compare/", "use-cases/", "developers/", "trust/", "roadmap/", "docs/", "releases/", "community/", "demo/verify.html"]) {
     assert.ok(sitemap.includes(route), `sitemap missing ${route}`);
   }
-  // Ensure every class used across all 10 HTML pages exists in site/style.css.
-  const css = readFileSync(join(site, "style.css"), "utf8");
+  // Ensure every class used across all 10 HTML pages exists in the styles that page loads.
+  const shared = readFileSync(join(site, "style.css"), "utf8");
+  const home = readFileSync(join(site, "home.css"), "utf8");
   const missing = [];
   for (const rel of PAGES) {
+    const css = rel === "index.html" ? shared + home : shared;
     const html = readFileSync(join(site, rel), "utf8");
     for (const m of html.matchAll(/class="([^"]+)"/g)) {
       for (const c of m[1].split(/\s+/)) {
@@ -161,7 +165,7 @@ test("flagship landing page includes all required redesign sections, CSS parity,
       }
     }
   }
-  assert.deepEqual(missing, [], "HTML references CSS classes missing from site/style.css");
+  assert.deepEqual(missing, [], "HTML references CSS classes missing from their stylesheets");
 
   // Ensure site-nav.js toggles match style.css state classes and app.js reads data.community.
   const navJs = readFileSync(join(site, "site-nav.js"), "utf8");
@@ -170,10 +174,10 @@ test("flagship landing page includes all required redesign sections, CSS parity,
   const appJs = readFileSync(join(site, "app.js"), "utf8");
   assert.match(appJs, /data\.community/, "app.js must hydrate from data.community");
   assert.doesNotMatch(appJs, /data\.repo\b/, "app.js must not reference nonexistent data.repo");
-  // Guard against TDZ crash: archAssembled must be declared before initSiteChrome().
-  const declIdx = appJs.indexOf("let archAssembled");
+  // Guard against TDZ crash: the scene state must be declared before initSiteChrome().
+  const declIdx = Math.max(appJs.indexOf("let scene"), appJs.indexOf("let still"));
   const initIdx = appJs.indexOf("\ninitSiteChrome({");
-  assert.ok(declIdx > -1 && initIdx > -1 && declIdx < initIdx, "architecture state must be declared before initSiteChrome() to prevent TDZ ReferenceError");
+  assert.ok(declIdx > -1 && initIdx > -1 && declIdx < initIdx, "scene state must be declared before initSiteChrome() to prevent TDZ ReferenceError");
 });
 
 test("multilingual UI strings have complete key parity across English, Tamil, and Hindi", () => {
@@ -196,6 +200,58 @@ test("every doc linked from site/subpage.js exists in the repository", () => {
   assert.ok(paths.length >= 20, "expected rich documentation catalog");
   for (const p of paths) {
     assert.ok(existsSync(join(root, p)), `docs catalog points to missing repo file: ${p}`);
+  }
+});
+
+test("homepage restores saved theme before paint and degrades cleanly without WebGL2 or JS", () => {
+  const index = readFileSync(join(site, "index.html"), "utf8");
+  const appJs = readFileSync(join(site, "app.js"), "utf8");
+  const homeCss = readFileSync(join(site, "home.css"), "utf8");
+  const sceneJs = readFileSync(join(site, "scene.js"), "utf8");
+
+  // Blocking theme boot script must run before stylesheets to avoid a light flash.
+  const boot = index.indexOf('localStorage.getItem("qz-theme")');
+  const firstCss = index.indexOf('<link rel="stylesheet"');
+  assert.ok(boot > -1 && firstCss > -1 && boot < firstCss, "saved theme must be applied before stylesheets");
+
+  assert.match(index, /class="hero-fallback"/);
+  assert.match(index, /assets\/hero-receipt-fallback\.svg/);
+  assert.match(index, /<noscript>[\s\S]*hero-fallback\{display:flex\}[\s\S]*<\/noscript>/);
+  assert.match(appJs, /body\.classList\.add\("no-webgl"\)/);
+  assert.match(sceneJs, /webglcontextlost[\s\S]*no-webgl/);
+  assert.match(homeCss, /body\.no-webgl \.hero-fallback/);
+  // The accessible description lives on the wrapper so it survives the canvas/fallback switch.
+  assert.match(index, /class="hero-visual" role="img" aria-label="/);
+});
+
+test("hero header overlap is measured, font API is optional, and reduced motion keeps the final beat", () => {
+  const appJs = readFileSync(join(site, "app.js"), "utf8");
+  const homeCss = readFileSync(join(site, "home.css"), "utf8");
+  const styleCss = readFileSync(join(site, "style.css"), "utf8");
+
+  assert.doesNotMatch(homeCss, /margin-top:\s*-68px/);
+  assert.match(homeCss, /margin-top:\s*calc\(-1 \* var\(--nav-h/);
+  assert.match(styleCss, /--nav-h:\s*68px/);
+  assert.match(appJs, /ResizeObserver\(syncNavHeight\)/);
+  assert.match(appJs, /document\.fonts\?\.load\(/);
+  assert.match(appJs, /still \? "3"/);
+});
+
+test("active entry points use the current repository URL", () => {
+  for (const rel of ["README.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/config.yml", "package.json"]) {
+    const text = readFileSync(join(root, rel), "utf8");
+    for (const match of text.matchAll(/https?:\/\/[^\s"'<>)]+/g)) {
+      let url;
+      try {
+        url = new URL(match[0]);
+      } catch {
+        continue;
+      }
+      const stale =
+        url.hostname === "github.com" &&
+        (url.pathname === "/Quasynvo/Quasnooze" || url.pathname.startsWith("/Quasynvo/Quasnooze/"));
+      assert.ok(!stale, `${rel}: stale org URL ${match[0]}`);
+    }
   }
 });
 

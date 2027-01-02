@@ -346,6 +346,10 @@ html[data-motion="reduced"] .hbtn:active,html[data-motion="reduced"] .newbtn:act
         <label data-i18n-attr="title:cond.agcTitle" title="Browser automatic gain control"><input type="checkbox" id="condAGC" checked> <span data-i18n="cond.agcLabel">auto-gain</span></label>
         <label data-i18n-attr="title:cond.echoTitle" title="Browser echo cancellation"><input type="checkbox" id="condEcho" checked> <span data-i18n="cond.echoLabel">echo cancel</span></label>
       </div>
+      <div class="hint" id="meterRow" hidden>
+        <label for="audioMeterBar" id="audioMeterLabel" data-i18n="meter.label">Microphone level: not capturing</label>
+        <meter id="audioMeterBar" min="0" max="100" value="0" style="width:120px" data-i18n-attr="aria-label:meter.aria" aria-label="Microphone input level"></meter>
+      </div>
     </div>
   </main>
 </div>
@@ -1081,6 +1085,7 @@ async function toggleLocalSpeechStream() {
     mic.begin();
     session = await analyse({ constraints: readCondPrefs(), onEnded: () => { mic.fail("the microphone stopped"); toast(t("voice.micStopped"), 7000); } });
     renderCondState(session.conditioning);
+    await startAudioMeter(session);
     recorder = new MediaRecorder(session.recordStream || session.stream, { mimeType: "audio/webm" });
   } catch (error) {
     mic.fail(error?.message || error);
@@ -1130,6 +1135,7 @@ async function toggleLocalSpeechStream() {
     if (error?.name !== "AbortError") toast(String(error?.message || error), 7000);
   } finally {
     stream.finish();
+    stopAudioMeter();
     try { recorder.stop(); } catch {}
     session.stop();
     chunks.length = 0;
@@ -1152,6 +1158,7 @@ async function toggleLocalDictation() {
   try {
     session = await startAudioAnalysis({ constraints: readCondPrefs(), onEnded: () => toast(t("voice.micStopped"), 7000) });
     renderCondState(session.conditioning);
+    await startAudioMeter(session);
     recorder = new MediaRecorder(session.recordStream || session.stream, { mimeType: "audio/webm" });
   } catch (error) {
     toast(String(error?.message || error), 7000);
@@ -1200,6 +1207,7 @@ async function toggleLocalDictation() {
     if (error?.name !== "AbortError") toast(String(error?.message || error), 7000);
   } finally {
     stream.finish();
+    stopAudioMeter();
     try { recorder.stop(); } catch {}
     session.stop();
     chunks.length = 0;
@@ -1334,6 +1342,7 @@ async function startGateSession() {
     if (!session) {
       session = await analyse({ constraints: readCondPrefs(), onEnded: () => stopGateSession("device-ended") });
       renderCondState(session.conditioning);
+      await startAudioMeter(session);
       recorder = new MediaRecorder(session.recordStream || session.stream, { mimeType: "audio/webm" });
       recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
       recorder.start(1000);
@@ -1365,6 +1374,7 @@ function stopGateSession(reason = "off") {
   const { gate, abort } = gateBridge;
   gateBridge = { gate: null, state: "off" };
   abort?.abort();
+  stopAudioMeter();
   try { wakeRecognition?.stop(); } catch {}
   gate?.disarm(reason);
   paintGate("off");
@@ -1640,6 +1650,33 @@ const speechOut = createSpeechOut({
 });
 speechOut.setEnabled(store.speak);
 window.speechSynthesis?.addEventListener?.("voiceschanged", () => speechOut.refreshVoices());
+
+/* Full-duplex barge-in (Priority 6): while TTS speaks and the mic is open,
+   watch for the user talking over the assistant. Fires bargeIn() on voice
+   onset — the same interrupt path keyboard and voice already share. AEC is
+   delegated to the browser's echoCancellation constraint. */
+let fullDuplexSession = null, fullDuplexAudioSession = null;
+async function armFullDuplex(as) {
+  if (!fullDuplexSession) {
+    const { createFullDuplexSession } = await import("/audio-fullduplex.js");
+    if (as) fullDuplexAudioSession = as;
+    fullDuplexSession = createFullDuplexSession(fullDuplexAudioSession);
+  }
+  if (fullDuplexSession?.state === "idle") fullDuplexSession.arm(performance.now());
+}
+const disarmFullDuplex = () => fullDuplexSession?.disarm();
+const pollFullDuplex = () => {
+  if (fullDuplexSession?.active) {
+    const e = fullDuplexSession.sample();
+    if (e) { disarmFullDuplex(); bargeIn("voice"); return true; }
+  }
+  return false;
+};
+const _speak = speechOut.speak.bind(speechOut);
+speechOut.speak = (t, o) => { const s = _speak(t, o); if (s && fullDuplexSession) armFullDuplex(fullDuplexAudioSession); return s; };
+const _stop = speechOut.stop.bind(speechOut);
+speechOut.stop = () => { disarmFullDuplex(); return _stop(); };
+setInterval(pollFullDuplex, 16);
 
 $("speakToggle").onclick = () => {
   store.speak = !store.speak;
@@ -2752,7 +2789,18 @@ async function loadMemory() {
       el.dataset.factId = String(f.id || "");
       const span = document.createElement("span");
       span.textContent = String(f.text || "");
-      span.style.flex = "1";
+      const meta = document.createElement("div");
+      meta.style.cssText = "color:var(--faint);font-size:.72rem;margin-top:2px";
+      const srcVal = typeof f.source === "string" ? f.source.trim() : "";
+      const metaParts = [srcVal ? t("memory.source", { source: srcVal }) : t("memory.sourceNotRecorded")];
+      const parsedAt = f.at ? new Date(f.at) : null;
+      if (parsedAt && !Number.isNaN(parsedAt.getTime())) {
+        metaParts.push(t("memory.saved", { date: parsedAt.toLocaleString() }));
+      }
+      meta.textContent = metaParts.join(" · ");
+      const body = document.createElement("div");
+      body.style.cssText = "flex:1;min-width:0";
+      body.append(span, meta);
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.title = t("memory.editTitle");
@@ -2791,7 +2839,7 @@ async function loadMemory() {
         if (!r.ok) showDrawerError((await r.json().catch(() => ({}))).error || t("memory.forgetFailed"));
         loadMemory();
       };
-      el.append(span, editBtn, btn);
+      el.append(body, editBtn, btn);
       box.appendChild(el);
     }
   } catch {}

@@ -22,6 +22,8 @@
  * binaries and subscriptions.
  */
 import { spawn } from "node:child_process";
+import { readFileSync, statSync } from "node:fs";
+import { delimiter, dirname, extname, isAbsolute, join, resolve } from "node:path";
 
 export const CLI_PROVIDER_TIMEOUT_MS = 180_000;
 
@@ -69,11 +71,58 @@ export function promptFromMessages(messages) {
   return parts.join("\n\n") + "\n\nAssistant:";
 }
 
+const WINDOWS = process.platform === "win32";
+const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile();
+
+export function parseNpmLauncher(text) {
+  const match = /((?:-[^\s"%&|<>^]+\s+)*)"%(?:~dp0|dp0%)\\([^"%]+\.(?:exe|[cm]?js))"\s+%\*/i.exec(text);
+  return match && { target: match[2], flags: match[1].split(/\s+/).filter(Boolean) };
+}
+
+function findOnWindows(command, path) {
+  const names = /\.(com|exe|cmd|bat)$/i.test(command) ? [command] : [".com", ".exe", ".cmd", ".bat"].map((ext) => command + ext);
+  const dirs = /[\\/]/.test(command) ? [""] : path.split(delimiter).filter(isAbsolute);
+  return dirs.flatMap((dir) => names.map((name) => resolve(dir, name))).find(isFile);
+}
+
+// spawn can't run npm's .cmd files, so run what they point to
+export function resolveWindowsCli(binary, args, path = process.env.PATH || "") {
+  const found = findOnWindows(binary, path);
+  if (!found || !/\.(cmd|bat)$/i.test(found)) return { file: found || binary, args };
+  const launcher = parseNpmLauncher(readFileSync(found, "utf8"));
+  if (!launcher) {
+    throw Object.assign(
+      new Error(`${found} is a batch file. Set QUASNOOZE_CLI_BINARY to the .exe it runs.`),
+      { code: "CLI_BATCH_FILE" },
+    );
+  }
+  const target = resolve(dirname(found), launcher.target);
+  if (!isFile(target)) throw Object.assign(new Error(`${target} is missing`), { code: "ENOENT" });
+  if (extname(target).toLowerCase() === ".exe") return { file: target, args };
+  const local = join(dirname(found), "node.exe");
+  const node = isFile(local) ? local : findOnWindows("node.exe", path) || process.execPath;
+  return { file: node, args: [...launcher.flags, target, ...args] };
+}
+
+function stopChild(child) {
+  // codex runs as a child of node, so stop both
+  if (WINDOWS && child.pid) {
+    const taskkill = join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe");
+    const killer = spawn(taskkill, ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    killer.on("error", () => child.kill());
+    return;
+  }
+  try { child.kill("SIGTERM"); } catch { /* already gone */ }
+  const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } }, 2_000);
+  killTimer.unref?.();
+}
+
 function runChild({ binary, args, input, timeoutMs, spawnImpl }) {
   return new Promise((resolve, reject) => {
     let child;
     try {
-      child = spawnImpl(binary, args, { stdio: ["pipe", "pipe", "pipe"], shell: false });
+      const command = WINDOWS ? resolveWindowsCli(binary, args) : { file: binary, args };
+      child = spawnImpl(command.file, command.args, { stdio: ["pipe", "pipe", "pipe"], shell: false, windowsHide: true });
     } catch (err) {
       reject(err);
       return;
@@ -88,9 +137,7 @@ function runChild({ binary, args, input, timeoutMs, spawnImpl }) {
       fn(value);
     };
     const timer = setTimeout(() => {
-      try { child.kill("SIGTERM"); } catch { /* already gone */ }
-      const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch { /* already gone */ } }, 2_000);
-      killTimer.unref?.();
+      stopChild(child);
       done(reject, Object.assign(new Error(`${binary} timed out after ${timeoutMs} ms`), { code: "CLI_TIMEOUT" }));
     }, timeoutMs);
     child.on("error", (err) => done(reject, err));
@@ -117,8 +164,9 @@ export async function detectCli(binary, { spawnImpl = spawn, timeoutMs = 5_000 }
     });
     const version = String(stdout || stderr || "").trim().split("\n")[0].trim() || null;
     return { found: code === 0, version, binary };
-  } catch {
-    return { found: false, version: null, binary };
+  } catch (err) {
+    const reason = err?.code === "CLI_BATCH_FILE" ? { reason: err.message } : {};
+    return { found: false, version: null, binary, ...reason };
   }
 }
 
@@ -179,7 +227,7 @@ export function createCliProvider({ preset, env = {}, spawnImpl = spawn, timeout
     async probe() {
       const found = await detectCli(preset.binary, { spawnImpl });
       if (!found.found) {
-        throw new Error(`${preset.binary} not found — ${preset.installHint}`);
+        throw new Error(found.reason || `${preset.binary} not found — ${preset.installHint}`);
       }
       return { binary: preset.binary, version: found.version, preset: preset.id };
     },

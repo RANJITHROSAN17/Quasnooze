@@ -53,7 +53,7 @@
 
 ### Company (current position)
 - **Built:** 21,843 LOC in `src/` (80 files), 45 docs (9,146 lines), 79 test files, **1,014/1,014 tests passing** (measured 22 Nov 2026; README says 1,003 — drift of +11, see §06), **21/21 audit probes passing**, zero runtime deps, CI on Node 22/24/26 + smoke test.
-- **Not built / not shipped:** No GitHub release, no npm publication (`@quasynvo/quasnooze` metadata only), no physical-microphone acceptance, no signed desktop updater.
+- **Not built / not shipped:** No GitHub release, no npm publication (`quasnooze` metadata only), no physical-microphone acceptance, no signed desktop updater.
 - **Traction:** 14★, 5 forks, 26 open issues, ~100 PRs, 7 contributors — but bus factor is concentrated: RANJITHROSAN17 (204 commits) + kaitoayohama1 (74) = ~93% of contributions.
 
 ### Competitors (Porter's Five Forces — personal AI assistant)
@@ -159,7 +159,7 @@ The root cause is **not** "the assistant isn't smart enough" or "it needs more c
 Three pillars, each **Practical · Data-Backed · Problem-Focused · Feasible · Impactful**:
 
 ### Pillar 1 — Ship the package (distribution)
-- Publish the first GitHub release + npm package (`@quasynvo/quasnooze` already reserved in metadata). Add a 60-second demo video/GIF of `npm run demo` (real panel, canned brain, ~2 s, no keys).
+- Publish the first GitHub release + npm package (`quasnooze` already reserved in metadata). Add a 60-second demo video/GIF of `npm run demo` (real panel, canned brain, ~2 s, no keys).
 - Submit to awesome-lists (doc already exists) and post a launch thread using the 30-second pitch above.
 - **Why:** Attacks the root cause directly. Cost: days. Impact: every other pillar is invisible without it.
 
@@ -202,7 +202,7 @@ Three pillars, each **Practical · Data-Backed · Problem-Focused · Feasible ·
 | When | Step | Owner (suggested) | Done when |
 |---|---|---|---|
 | **Week 1** | Fix README test count (1,003→1,014) + add freshness assertion | Maintainer | `npm run verify` green; badge matches suite |
-| **Week 1–2** | GitHub release v1.0.0 + npm publish + demo video | Maintainer | `npx @quasynvo/quasnooze demo` works; release notes link RESULTS.md |
+| **Week 1–2** | GitHub release v1.0.0 + npm publish + demo video | Maintainer | `npx quasnooze demo` works; release notes link RESULTS.md |
 | **Week 2–4** | Numeric confirmation read-back (#158) + speech corpus expansion with stranger phrasings | Voice contributor | Numbers-names ≥ 90% on expanded corpus; 0 wrong-action on negatives |
 | **Month 2** | Physical-mic acceptance matrix (#161); semantic turn detection (#177) spike | Windows/voice owner | Checklist signed on hardware; endpoint p50 measured |
 | **Month 2–3** | `skill-01` compiler prototype (one workflow, e.g. "tidy downloads") | Core maintainer | Replay p50 < 300 ms, zero model calls, byte-identical args |

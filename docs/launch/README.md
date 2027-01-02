@@ -1,6 +1,6 @@
 # Launch kit — Quasnooze AI Trust Challenge
 
-Ready-to-use materials for the public launch of the [AI Trust Challenge](https://quasynvo.github.io/Quasnooze/challenge/).
+Ready-to-use materials for the public launch of the [AI Trust Challenge](https://ranjithrosan17.github.io/Quasnooze/challenge/).
 Everything here is original writing for Quasnooze. **Nothing in this folder posts,
 submits, or announces anything by itself** — a human reviews, adapts to each
 channel's current rules, and publishes.
@@ -83,7 +83,7 @@ Repository metadata is a human decision; run these after reviewing the copy:
 
 ```bash
 gh repo edit Quasynvo/Quasnooze \
-  --homepage "https://quasynvo.github.io/Quasnooze/challenge/" \
+  --homepage "https://ranjithrosan17.github.io/Quasnooze/challenge/" \
   --description "Local-first AI desktop assistant that verifies its actions. Voice control, private AI, desktop automation and evidence-based execution with Ollama." \
   --add-topic ai-assistant --add-topic ai-agents --add-topic local-ai \
   --add-topic local-first --add-topic ollama --add-topic voice-assistant \

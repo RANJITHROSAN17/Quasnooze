@@ -35,7 +35,7 @@ maintained, and covers apps that use a local model as their default brain.
   [docs/submissions/](submissions/README.md)).
 - **Description** — six words, factual, and deliberately does **not** mention
   Ollama: that list's `CONTRIBUTING.md` says "Don't mention Ollama (implied)".
-- **Install** — `Source, npm`. The package `@quasynvo/quasnooze` is published
+- **Install** — `Source, npm`. The package `quasnooze` is published
   on npm (`latest` resolves; verified against the registry 2026-12-25), so
   the `npm` value the list's linter expects is now truthful. If the registry
   state ever regresses, revert this cell to `Source` before submitting.

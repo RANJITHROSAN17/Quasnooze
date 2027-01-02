@@ -63,6 +63,31 @@ claim that browser audio never leaves the device was wrong and has been correcte
 
 ---
 
+## What you can say without a model
+
+The last two rows quote fictional test data to show the command syntax. Never enter real passwords or other secrets.
+
+| Language | Say this | What happens |
+|---|---|---|
+| Tamil (Tanglish) | `ippo mani enna` | Shows the current time |
+| Tamil | `இப்போது மணி என்ன` | Shows the current time |
+| Hindi (Hinglish) | `abhi time kya hai` | Shows the current time |
+| Hindi | `अभी समय क्या है` | Shows the current time |
+| Tamil (Tanglish) | `en tasks kaattu` | Lists your tasks |
+| Hindi | `मेरी टास्क सूची दिखाओ` | Lists your tasks |
+| Hindi (Hinglish) | `mere reminders dikhao` | Lists your reminders |
+| Tamil | `எனது நினைவூட்டல்களைக் காட்டு` | Lists your reminders |
+| Tamil | `புதிய பணியைச் சேர்: பால் வாங்கு` | Adds a task titled `பால் வாங்கு` |
+| Hindi (Hinglish) | `naya task add karo bijli bill bharo` | Adds a task titled `bijli bill bharo` |
+| Tamil | `நினைவில் வை: எனக்கு தேநீர் பிடிக்கும்` | Remembers the fact `எனக்கு தேநீர் பிடிக்கும்` |
+| Hindi (Hinglish) | `yaad rakho ki mera password 1234` | Remembers the fact `mera password 1234` |
+
+Memory commands require an explicit separator or clause (`:` in Tamil, `ki` in Hindi/Hinglish) after the trigger phrase, and `add` commands place the task title after the trigger.
+
+These are **deterministic, no-model** routes for closed command shapes (`src/fast-path.js`, `src/indic-fast-path.js`). Open-ended conversation still uses the configured model. This describes text input routing behaviour, not a claim about physical microphone accuracy.
+
+---
+
 ## Cancellation: what it does and what it does not
 
 Barge-in here means one thing: you interrupt, the turn stops (issue #169). Both

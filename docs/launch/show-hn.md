@@ -6,7 +6,7 @@
 
 **URL**
 
-> https://quasynvo.github.io/Quasnooze/challenge/
+> https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 **First comment (post immediately after submitting, in your own voice)**
 

@@ -1,6 +1,6 @@
 {
-  "name": "@quasynvo/quasnooze",
-  "version": "1.0.0",
+  "name": "quasnooze",
+  "version": "1.1.1",
   "description": "Quasnooze by Quasynvo — a local-first personal AI assistant with a Fluid Motion Voice Engine, everyday tools and visible permissions.",
   "type": "module",
   "engines": {
@@ -49,6 +49,7 @@
     "speculative:eval": "node scripts/evaluate-speculative.js",
     "evaluate:voice": "node scripts/evaluate-voice-scenarios.js",
     "evaluate:all": "node scripts/evaluate-all.js",
+    "evaluate:live": "node scripts/evaluate-live-models.js",
     "validate:product": "node scripts/validate-product.js",
     "validate:windows": "node scripts/validate-windows.js",
     "soak": "node scripts/soak-beta.js",
@@ -62,7 +63,6 @@
     "site:data": "node scripts/build-site-data.js",
     "site:data:check": "node scripts/build-site-data.js --check",
     "contributors": "node scripts/contributors.js",
-    "contributors:assets": "python3 scripts/render_contributors.py --manifest site/data/contributors.json --output-dir assets",
     "contributors:check": "node scripts/contributors.js --check"
   },
   "optionalDependencies": {
@@ -148,12 +148,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Quasynvo/Quasnooze.git"
+    "url": "git+https://github.com/RANJITHROSAN17/Quasnooze.git"
   },
   "bugs": {
-    "url": "https://github.com/Quasynvo/Quasnooze/issues"
+    "url": "https://github.com/RANJITHROSAN17/Quasnooze/issues"
   },
-  "homepage": "https://quasynvo.github.io/Quasnooze/",
+  "homepage": "https://ranjithrosan17.github.io/Quasnooze/",
   "quasnooze": {
     "node": {
       "min": 22,

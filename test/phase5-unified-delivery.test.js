@@ -3,7 +3,7 @@
  *   - Live HTTP APIs for recovery-plan, cloud-escalation preview, skill signature
  *     verification, encrypted sync preview, locale guard, hardware profile, and
  *     first-answer onboarding guide
- *   - Standalone @quasynvo/quasnooze-verify SDK package smoke test (#339)
+ *   - Standalone quasnooze-verify SDK package smoke test (#339)
  *   - Local OCR adapter boundary (#364)
  *   - First-answer onboarding guide (#356)
  *   - Trust Center browser UI accessibility & XSS safety checks
@@ -169,7 +169,7 @@ test("#356: first-answer guide transitions cleanly across all 4 stages", () => {
 
 test("#339: standalone sdk/quasnooze-verify package runs independently with zero deps", async () => {
   const pkg = JSON.parse(readFileSync("sdk/quasnooze-verify/package.json", "utf8"));
-  assert.equal(pkg.name, "@quasynvo/quasnooze-verify");
+  assert.equal(pkg.name, "quasnooze-verify");
   assert.equal(pkg.dependencies, undefined);
   assert.equal(
     readFileSync("sdk/quasnooze-verify/verify-core.js", "utf8"),

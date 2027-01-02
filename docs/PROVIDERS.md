@@ -50,7 +50,7 @@ never listed. So whenever the configured endpoint host is
 [app attribution headers](https://openrouter.ai/docs/app-attribution)
 on every chat request (and the doctor's `/models` probe):
 
-- `HTTP-Referer: https://quasynvo.github.io/Quasnooze/` — the app identity
+- `HTTP-Referer: https://ranjithrosan17.github.io/Quasnooze/` — the app identity
 - `X-OpenRouter-Title: Quasnooze`
 - `X-OpenRouter-Categories: personal-agent,cli-agent`
 
@@ -61,7 +61,7 @@ OPENROUTER_API_KEY=sk-or-…
 ```
 
 The first attributed request creates Quasnooze's public app page
-([openrouter.ai/apps?url=…](https://openrouter.ai/apps?url=https%3A%2F%2Fquasynvo.github.io%2FQuasnooze%2F)),
+([openrouter.ai/apps?url=…](https://openrouter.ai/apps?url=https%3A%2F%2Franjithrosan17.github.io%2FQuasnooze%2F)),
 and real usage from every user choosing this preset is what moves it up
 the [personal-agent rankings](https://openrouter.ai/apps/category/productivity/personal-agent).
 The headers carry no prompt content and nothing beyond the normal
@@ -98,3 +98,17 @@ choice before the request.
   compatible endpoint is configured; it cannot invent a new destination.
 - Anthropic/Gemini native-only features (extended thinking, prompt
   caching) are not exposed by the compatible transport. Tool calling is.
+
+## Troubleshooting
+
+Start with the first failing check. Replace `<model>` with the exact name and tag you set in `OLLAMA_MODEL`.
+
+| Symptom | Likely cause | Fix | Confirm with |
+|---|---|---|---|
+| Connection refused at `127.0.0.1:11434` | Ollama is stopped | Start the Ollama app or run `ollama serve` in another terminal. | `curl http://127.0.0.1:11434/api/tags` |
+| Model “is not installed in Ollama” | The selected tag is missing | Run `ollama pull <model>` or set `OLLAMA_MODEL` to an installed tag. | `ollama list` |
+| Cloud preset returns 401 or 403 | Missing, invalid or unauthorized key | Set the preset's key variable from the cloud table above (for example, `GROQ_API_KEY` for Groq). Check account access if 403 persists. Never paste a key into an issue. | `quasnooze providers` checks configuration only, not provider authorization. |
+| Local Ollama starts instead of the requested preset | An unknown `LLM_PROVIDER` intentionally falls back to Ollama | Set `LLM_PROVIDER` to an exact preset ID from the tables above and restart Quasnooze. | `quasnooze providers --json` |
+| `quasnooze doctor` reports an unreachable brain | The configured endpoint or model is unavailable | Read the first failing check. For local Ollama, match `OLLAMA_URL` to the running server and `OLLAMA_MODEL` to an installed tag. | From the checkout, run `npm run doctor`. |
+
+Do not disable TLS verification or add a proxy to make a local model work. Correct the endpoint or model instead.

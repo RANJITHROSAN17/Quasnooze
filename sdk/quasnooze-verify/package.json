@@ -1,5 +1,5 @@
 {
-  "name": "@quasynvo/quasnooze-verify",
+  "name": "quasnooze-verify",
   "version": "1.0.0",
   "description": "Portable zero-dependency read-back verification SDK core extracted from Quasnooze.",
   "type": "module",

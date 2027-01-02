@@ -16,7 +16,7 @@ A tool can return success even when a file is incomplete, a reminder is
 duplicated, or the expected result is missing entirely. I've built an
 independent verification layer into [Quasnooze](https://github.com/Quasynvo/Quasnooze),
 and turned it into an interactive challenge where you can test your own ability
-to spot these failures: the [AI Trust Challenge](https://quasynvo.github.io/Quasnooze/challenge/).
+to spot these failures: the [AI Trust Challenge](https://ranjithrosan17.github.io/Quasnooze/challenge/).
 No installation, no API key, no local model.
 
 This article explains the verification pattern behind it, with reproducible
@@ -74,7 +74,7 @@ hypothesis, and a sloppy hypothesis at that.
 
 Once you start reading back, the failure zoo gets specific. These are real
 cases from the project's fault-injection suite (all 24 run live in the
-[verification playground](https://quasynvo.github.io/Quasnooze/demo/verify.html)):
+[verification playground](https://ranjithrosan17.github.io/Quasnooze/demo/verify.html)):
 
 - **Silent truncation.** Tool reports success; only the first 12 characters
   landed. Byte counts in the claim are not evidence.
@@ -120,7 +120,7 @@ cases from the project's fault-injection suite (all 24 run live in the
 
 ## Try it
 
-The [AI Trust Challenge](https://quasynvo.github.io/Quasnooze/challenge/) deals
+The [AI Trust Challenge](https://ranjithrosan17.github.io/Quasnooze/challenge/) deals
 you five or twelve of these scenarios (claim + read-back evidence, no stored
 answers — verdicts are computed live by the engine in your browser). Most
 people get the `CONTRADICTED` cases right and the `UNVERIFIED` ones wrong,

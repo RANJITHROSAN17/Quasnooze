@@ -30,7 +30,7 @@ const args = [
   '-fill', '#171208', '-stroke', '#f5b971', '-strokewidth', '2', '-draw', 'roundrectangle 770,432 1108,488 28,28',
   '-stroke', 'none', '-fill', '#f5b971', '-draw', 'circle 810,460 820,460',
   '-font', 'DejaVu-Sans-Bold', '-fill', '#f5b971', '-pointsize', '27', '-annotate', '+836+470', 'Unverified',
-  '-fill', '#4dffb5', '-pointsize', '33', '-annotate', '+72+582', 'quasynvo.github.io/Quasnooze/challenge/',
+  '-fill', '#4dffb5', '-pointsize', '33', '-annotate', '+72+582', 'ranjithrosan17.github.io/Quasnooze/challenge/',
   '-font', 'DejaVu-Sans', '-fill', '#8b94a3', '-pointsize', '25', '-gravity', 'southeast', '-annotate', '+72+58', 'No install · No account',
   '-depth', '8', '-strip', '-define', 'png:compression-level=9', master,
 ];

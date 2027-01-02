@@ -215,7 +215,7 @@ function drawResultCard(score) {
   ctx.fillText(`Verified · Contradicted · Unverified — judged by the real engine`, 72, 480);
   ctx.fillStyle = "#f3f5f7";
   ctx.font = "700 38px system-ui, -apple-system, sans-serif";
-  ctx.fillText("quasynvo.github.io/Quasnooze/challenge/", 72, 566);
+  ctx.fillText("ranjithrosan17.github.io/Quasnooze/challenge/", 72, 566);
   canvas.toBlob((blob) => {
     if (!blob) return;
     if (els.downloadCardBtn.href.startsWith("blob:")) URL.revokeObjectURL(els.downloadCardBtn.href);

@@ -5,18 +5,18 @@
  */
 
 export function initSiteChrome({ onMotionChange } = {}) {
-  // Theme toggle (dark default, light supported)
+  // Theme toggle (light default, dark supported)
   const themeBtn = document.getElementById("themeToggle");
   const applyTheme = (theme) => {
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
-      themeBtn.setAttribute("aria-pressed", String(theme === "light"));
+      themeBtn.setAttribute("aria-pressed", String(theme === "dark"));
       themeBtn.setAttribute("aria-label", theme === "light" ? "Switch to dark theme" : "Switch to light theme");
       const next = theme === "light" ? { icon: "☾", label: "Dark theme" } : { icon: "☀", label: "Light theme" };
       themeBtn.textContent = themeBtn.classList.contains("icon-btn") ? next.icon : next.label;
     }
   };
-  let savedTheme = "dark";
+  let savedTheme = "light";
   try {
     const stored = localStorage.getItem("qz-theme");
     if (stored === "light" || stored === "dark") savedTheme = stored;
@@ -94,7 +94,7 @@ export function initSiteChrome({ onMotionChange } = {}) {
     }
   }
 
-  // Subtle cursor-responsive lighting (respects reduced motion)
+  // Reduced motion
   const motionPref = window.matchMedia("(prefers-reduced-motion: reduce)");
   const motionBtn = document.getElementById("motion");
   const setReduced = (reduced) => {
@@ -127,23 +127,6 @@ export function initSiteChrome({ onMotionChange } = {}) {
     });
   }
   motionPref.addEventListener?.("change", (e) => setReduced(e.matches));
-
-  let rafPending = false;
-  document.addEventListener(
-    "pointermove",
-    (e) => {
-      if (document.body.classList.contains("reduced") || rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(() => {
-        const x = ((e.clientX / Math.max(window.innerWidth, 1)) * 100).toFixed(1);
-        const y = ((e.clientY / Math.max(window.innerHeight, 1)) * 100).toFixed(1);
-        document.documentElement.style.setProperty("--mx", `${x}%`);
-        document.documentElement.style.setProperty("--my", `${y}%`);
-        rafPending = false;
-      });
-    },
-    { passive: true }
-  );
 
   // Generic copy buttons with status announcements
   for (const btn of document.querySelectorAll("[data-copy-target]")) {

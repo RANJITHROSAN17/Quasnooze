@@ -1,17 +1,4 @@
-/**
- * brain.js — the thinking part, behind one tiny interface.
- *
- *   const out = await brain.chat(messages, { tools })
- *   → { content, toolCalls: [{ id, name, arguments }], provider }
- *
- * Providers:
- *   ollama  — local, private, free (default)
- *   openai  — any OpenAI-compatible endpoint (Groq, LM Studio, vLLM,
- *             OpenRouter, OpenAI itself); used for tool calling when
- *             the local model is busy or you want more muscle
- *   mock    — deterministic canned answers, for tests and for
- *             `npm run demo` on a machine with no model installed
- */
+
 import { AssistantTextStream, assistantText } from "./assistant-text.js";
 import { createCliProvider } from "./cli-provider.js";
 import { config } from "./config.js";
@@ -24,7 +11,7 @@ import { openRouterAttributionHeaders } from "./providers.js";
 import { keepAliveForTier } from "./model-routing.js";
 
 
-/* ── Adaptive concurrency gate (#365) ────────────────────────────────────── */
+
 let activeOllamaSlots = 0;
 const ollamaWaiters = [];
 
@@ -83,8 +70,6 @@ async function postJson(url, body, headers = {}, timeoutMs = TIMEOUT_MS, signal 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   // The turn's own signal rides along with the timeout: when the user
-  // interrupts, the in-flight provider request stops instead of running on
-  // into tokens nobody will read.
   const onAbort = () => controller.abort();
   if (signal) {
     if (signal.aborted) controller.abort();
@@ -114,23 +99,18 @@ async function postJson(url, body, headers = {}, timeoutMs = TIMEOUT_MS, signal 
     return json;
   } catch (err) {
     // fetch itself throws for a refused socket, a DNS miss and an abort; those are the three
-    // cases the agent most needs to tell apart.
     throw classify(err);
   } finally {
     clearTimeout(timer);
     if (signal) {
-      try { signal.removeEventListener("abort", onAbort); } catch { /* gone is gone */ }
+      try { signal.removeEventListener("abort", onAbort); } catch {  }
     }
   }
 }
 
-/* ─────────────────────────────── streaming ─────────────────────────────── */
 
-/**
- * Read an NDJSON or SSE body line-by-line and hand each parsed object over.
- * Both providers stream, but in different envelopes; the callers differ only
- * in how they unwrap them.
- */
+
+
 async function streamLines(res, onObject, isSse) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -161,7 +141,6 @@ async function postStream(url, body, headers = {}, signal = null) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   // Same contract as postJson: the turn's signal cancels the stream, and
-  // `done()` — called when the caller finishes with the body — releases it.
   const onAbort = () => controller.abort();
   if (signal) {
     if (signal.aborted) controller.abort();
@@ -170,7 +149,7 @@ async function postStream(url, body, headers = {}, signal = null) {
   const release = () => {
     clearTimeout(timer);
     if (signal) {
-      try { signal.removeEventListener("abort", onAbort); } catch { /* gone is gone */ }
+      try { signal.removeEventListener("abort", onAbort); } catch {  }
     }
   };
   let res;
@@ -188,9 +167,9 @@ async function postStream(url, body, headers = {}, signal = null) {
   return { res, done: release };
 }
 
-/* ──────────────────────────────── ollama ───────────────────────────────── */
 
-/** Provider-neutral history → Ollama's wire format. */
+
+
 function toOllamaMessages(messages) {
   return messages.map((m) => {
     if (m.role === "tool") return { role: "tool", content: m.content, tool_name: m.name };
@@ -203,8 +182,6 @@ function toOllamaMessages(messages) {
     }
     const out = { role: m.role, content: m.content ?? "" };
     // Ollama takes raw base64 in an `images` array on the message itself —
-    // strings, not the richer objects the attachment layer keeps, so the
-    // provider never has to know about our record shape.
     if (m.images?.length) out.images = m.images.map((img) => (typeof img === "string" ? img : img.data));
     return out;
   });
@@ -212,9 +189,9 @@ function toOllamaMessages(messages) {
 
 async function fitWithTrimHook(
   messages,
-  { tools = [], numCtx = ctx.numCtx, maxTokens = ctx.numPredict, maxHistoryTokens = null, onBeforeContextTrim, mustKeep = [] } = {},
+  { tools = [], numCtx = ctx.numCtx, maxTokens = ctx.numPredict, maxHistoryTokens = null, onBeforeContextTrim, mustKeep = [], summary = null } = {},
 ) {
-  const { messages: fitted, dropped, tokens, compacted } = fit(messages, { tools, numCtx, numPredict: maxTokens, maxHistoryTokens, mustKeep });
+  const { messages: fitted, dropped, tokens, compacted, summarized } = fit(messages, { tools, numCtx, numPredict: maxTokens, maxHistoryTokens, mustKeep, summary });
   if ((dropped > 0 || compacted.length) && typeof onBeforeContextTrim === "function") {
     try {
       await onBeforeContextTrim({
@@ -225,14 +202,58 @@ async function fitWithTrimHook(
         numCtx: ctx.numCtx,
         numPredict: maxTokens,
         // Which reserved (policy-adjacent) messages had to be compacted, by
-        // length only: their content is the owner's notes, not telemetry.
         compacted: compacted.map((c) => ({ role: c.role, before: c.before, after: c.after })),
+        summarized,
       });
     } catch {
       // Observational callback only: never alter or fail context trimming.
     }
   }
-  return { fitted, dropped, compacted };
+  return { fitted, dropped, compacted, summarized };
+}
+
+
+export async function summarizeMessages(messages, { selection, maxTokens = 400 } = {}) {
+  if (!Array.isArray(messages) || messages.length === 0) return null;
+  const transcript = messages.map((m) => {
+    const role = m.role === "assistant" ? "Assistant" : m.role === "user" ? "User" : m.role;
+    const content = String(m.content || "").slice(0, 600);
+    return `${role}: ${content}`;
+  }).join("\n");
+  try {
+    const out = await chat([
+      { role: "system", content: "Summarize the following conversation in 3-5 sentences. Capture the key topics discussed, decisions made, and any outstanding questions. Be concise and factual." },
+      { role: "user", content: transcript },
+    ], { selection, tools: [], maxTokens, think: false });
+    const text = String(out.content || "").trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}
+
+
+export function ollamaUsage(out = {}) {
+  const input = out.prompt_eval_count;
+  const output = out.eval_count;
+  if (input === undefined && output === undefined) return null;
+  return {
+    inputTokens: input ?? null,
+    outputTokens: output ?? null,
+    cacheReadTokens: null,
+    cacheWriteTokens: null,
+  };
+}
+
+export function openaiUsage(usage = {}) {
+  if (!usage || (usage.prompt_tokens === undefined && usage.completion_tokens === undefined)) return null;
+  const details = usage.prompt_tokens_details || {};
+  return {
+    inputTokens: usage.prompt_tokens ?? null,
+    outputTokens: usage.completion_tokens ?? null,
+    cacheReadTokens: details.cached_tokens ?? null,
+    cacheWriteTokens: details.cache_creation_tokens ?? null,
+  };
 }
 
 const ollama = {
@@ -252,6 +273,7 @@ const ollama = {
       totalMemBytes,
       cpuCount,
       mustKeep,
+      summary = null,
       signal,
     } = {},
   ) {
@@ -274,6 +296,7 @@ const ollama = {
       maxHistoryTokens: adaptive.historyTokenBudget,
       onBeforeContextTrim,
       mustKeep,
+      summary,
     });
     const appliedBudget = {
       tier: adaptive.tier,
@@ -295,7 +318,6 @@ const ollama = {
       messages: toOllamaMessages(fitted),
       stream: Boolean(onDelta),
       // Memory-pressure adaptation (#452): keep the active model resident
-      // per hardware tier instead of paying a reload between turns.
       keep_alive: keepAliveForTier(adaptive.tier, config.llm.keepAlive),
       options: { temperature: 0.4, num_ctx: effectiveNumCtx, num_predict: effectiveMaxTokens },
     };
@@ -322,8 +344,6 @@ const ollama = {
           throw new Error("the model reached its response token limit mid tool-call — refusing to run a partial call");
         }
         // Same salvage as the OpenAI transport and the streaming path below:
-        // a length-capped reply with usable text is shown (and marked), not
-        // thrown away. Partial tool calls are the exception — never run them.
         if (out.done_reason === "length" && content.trim() && !calls.length) {
           content += "\n\n_(the model hit its output limit — the reply was cut short)_";
         }
@@ -332,6 +352,7 @@ const ollama = {
           toolCalls: calls,
           provider: "ollama",
           appliedBudget,
+          usage: ollamaUsage(out),
           ...(out.done_reason === "length" ? { truncated: true } : {}),
           raw: out,
         };
@@ -342,12 +363,22 @@ const ollama = {
       let content = "";
       let finished = false;
       let truncated = false;
+      let streamUsage = null;
       const calls = [];
       try {
         await streamLines(res, (chunk) => {
           if (chunk.error) throw new Error(String(chunk.error));
           if (chunk.done_reason === "length") truncated = true;
           if (chunk.done === true) finished = true;
+          // The final NDJSON chunk carries the turn's token counters
+          if (chunk.prompt_eval_count !== undefined || chunk.eval_count !== undefined) {
+            streamUsage = {
+              inputTokens: chunk.prompt_eval_count ?? streamUsage?.inputTokens ?? null,
+              outputTokens: chunk.eval_count ?? streamUsage?.outputTokens ?? null,
+              cacheReadTokens: null,
+              cacheWriteTokens: null,
+            };
+          }
           const piece = chunk.message?.content;
           if (piece) {
             content += piece;
@@ -365,10 +396,6 @@ const ollama = {
       }
       if (truncated) {
         // Mirror the OpenAI transport: a length-capped reply with usable
-        // text is worth more shown (and marked) than discarded — a voice
-        // "hi" whose reply rambled past the cap used to surface only
-        // "Model unavailable". Empty replies and partial tool calls still
-        // fail loudly: nothing to show, or nothing safe to run.
         if (!content.trim()) {
           throw new Error("the model reached its response token limit before finishing");
         }
@@ -377,7 +404,7 @@ const ollama = {
         }
         content += "\n\n_(the model hit its output limit — the reply was cut short)_";
       }
-      return { content, toolCalls: calls, provider: "ollama", dropped, appliedBudget, ...(truncated ? { truncated: true } : {}) };
+      return { content, toolCalls: calls, provider: "ollama", dropped, appliedBudget, usage: streamUsage, ...(truncated ? { truncated: true } : {}) };
     } finally {
       release();
     }
@@ -398,7 +425,7 @@ const ollama = {
   },
 };
 
-/* ─────────────────────────── openai-compatible ─────────────────────────── */
+
 
 function toOpenAiMessages(messages) {
   return messages.map((m) => {
@@ -408,7 +435,6 @@ function toOpenAiMessages(messages) {
     const out = { role: m.role, content: m.content ?? "" };
     if (m.images?.length) {
       // The OpenAI chat format wants content as parts, text first, then one
-      // image_url per image as a data URI — no upload, no external host.
       out.content = [
         ...(m.content ? [{ type: "text", text: m.content }] : []),
         ...m.images.map((img) => ({
@@ -433,13 +459,10 @@ const openai = {
 
   async chat(
     messages,
-    { tools = [], model, onDelta, maxTokens = ctx.numPredict, onBeforeContextTrim, mustKeep = [], signal } = {},
+    { tools = [], model, onDelta, maxTokens = ctx.numPredict, onBeforeContextTrim, mustKeep = [], summary = null, signal } = {},
   ) {
     if (!config.llm.openaiKey) throw new QuasError(CODES.NEED_AUTH, "OPENAI_API_KEY is not set", { provider: "openai" });
     // The spend cap trips before money leaks: today's spend comes from the
-    // local ledger, and over the cap this priced request is refused before it
-    // is sent. SPEND_CAPPED is provider-specific, so the fallback chain hands
-    // the turn to a local model — which answers for free.
     const spend = spendState({ limitUsd: config.spendCapUsd });
     if (spend.overCap) {
       throw new QuasError(
@@ -454,6 +477,7 @@ const openai = {
       maxTokens,
       onBeforeContextTrim,
       mustKeep,
+      summary,
     });
     const body = {
       model: model || config.llm.openaiModel,
@@ -469,7 +493,6 @@ const openai = {
     const headers = {
       authorization: `Bearer ${config.llm.openaiKey}`,
       // Empty unless the endpoint is OpenRouter, where attribution is
-      // what makes usage count as Quasnooze in OpenRouter's rankings.
       ...openRouterAttributionHeaders(config.llm.openaiBaseUrl),
     };
 
@@ -482,20 +505,21 @@ const openai = {
         toolCalls: (message.tool_calls || []).map((call) =>
           toCall(call.id || `call_${Date.now()}`, call.function?.name, call.function?.arguments)),
         provider: "openai",
+        usage: openaiUsage(out.usage),
         raw: out,
       };
     }
 
     // Streaming: content deltas arrive as strings; tool calls arrive as
-    // fragments that must be stitched by index (the arguments string is cut
-    // mid-JSON across chunks, so it can only be parsed at the end).
-    const { res, done } = await postStream(url, { ...body, stream: true }, headers, signal);
+    const { res, done } = await postStream(url, { ...body, stream: true, stream_options: { include_usage: true } }, headers, signal);
     let content = "";
     let finishReason = null;
+    let streamUsage = null;
     const partial = new Map();
     try {
       await streamLines(res, (chunk) => {
         if (chunk.error) throw new Error(String(chunk.error.message || chunk.error));
+        if (chunk.usage) streamUsage = openaiUsage(chunk.usage);
         const choice = chunk.choices?.[0];
         if (!choice) return;
         if (choice.finish_reason) finishReason = choice.finish_reason;
@@ -523,14 +547,12 @@ const openai = {
       .filter((call) => call.name);
 
     // "length" means the model was cut off by its own output limit; no
-    // finish_reason at all means the connection died. Both used to look
-    // identical to a clean "stop".
     if (finishReason === "length" && content.trim()) {
       content += "\n\n_(the model hit its output limit — the reply was cut short)_";
     } else if (!finishReason && content.trim()) {
       throw new Error("the model stream ended before it finished — the reply was cut off");
     }
-    return { content, toolCalls, provider: "openai", dropped };
+    return { content, toolCalls, provider: "openai", dropped, usage: streamUsage };
   },
 
   async probe() {
@@ -539,30 +561,219 @@ const openai = {
   },
 };
 
-/* ─────────────────────────────── mock brain ────────────────────────────── */
+
+
+function toAnthropicMessages(messages) {
+  const systemParts = [];
+  const conv = [];
+  for (const m of messages) {
+    if (m.role === "system") { systemParts.push(m.content); continue; }
+    if (m.role === "tool") {
+      // Anthropic expects tool results as assistant content blocks
+      conv.push({ role: "user", content: [{ type: "tool_result", tool_use_id: m.toolCallId, content: String(m.content ?? "") }] });
+      continue;
+    }
+    const blocks = [];
+    if (m.content) blocks.push({ type: "text", text: String(m.content) });
+    for (const tc of m.toolCalls || []) {
+      blocks.push({ type: "tool_use", id: tc.id, name: tc.name, input: tc.arguments || {} });
+    }
+    conv.push({ role: m.role === "assistant" ? "assistant" : "user", content: blocks.length ? blocks : String(m.content || "") });
+  }
+  return { system: systemParts.join("\n\n") || undefined, messages: conv };
+}
+
+function anthropicUsage(out = {}) {
+  if (!out || (out.input_tokens === undefined && out.output_tokens === undefined)) return null;
+  return {
+    inputTokens: out.input_tokens ?? null,
+    outputTokens: out.output_tokens ?? null,
+    cacheReadTokens: out.cache_read_input_tokens ?? null,
+    cacheWriteTokens: out.cache_creation_input_tokens ?? null,
+  };
+}
+
+const anthropic = {
+  name: "anthropic",
+  async chat(messages, { tools = [], model, onDelta, maxTokens = ctx.numPredict, onBeforeContextTrim, mustKeep = [], summary = null, signal } = {}) {
+    if (!config.llm.anthropicKey) throw new QuasError(CODES.NEED_AUTH, "ANTHROPIC_API_KEY is not set", { provider: "anthropic" });
+    const orderedTools = sortToolsForStablePrefix(tools);
+    const { fitted, dropped } = await fitWithTrimHook(messages, { tools: orderedTools, maxTokens, onBeforeContextTrim, mustKeep, summary });
+    const { system, messages: conv } = toAnthropicMessages(fitted);
+    const body = {
+      model: model || config.llm.anthropicModel,
+      max_tokens: maxTokens,
+      messages: conv,
+    };
+    if (system) body.system = system;
+    if (orderedTools.length) {
+      body.tools = orderedTools.map((t) => ({ name: t.function.name, description: t.function.description, input_schema: t.function.parameters || {} }));
+      body.tool_choice = { type: "auto" };
+    }
+    const url = `${config.llm.anthropicBaseUrl}/v1/messages`;
+    const headers = {
+      "x-api-key": config.llm.anthropicKey,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    };
+    if (!onDelta) {
+      const out = await postJson(url, body, headers, undefined, signal);
+      const content = out.content || [];
+      let text = "";
+      const calls = [];
+      for (const block of content) {
+        if (block.type === "text") text += block.text || "";
+        else if (block.type === "tool_use") calls.push(toCall(block.id, block.name, block.input));
+      }
+      return { dropped, content: text, toolCalls: calls, provider: "anthropic", usage: anthropicUsage(out.usage), raw: out };
+    }
+    const { res, done } = await postStream(url, { ...body, stream: true }, headers, signal);
+    let content = "";
+    let usage = null;
+    const partial = new Map();
+    try {
+      await streamLines(res, (evt) => {
+        if (evt.type === "content_block_delta" && evt.delta?.text) {
+          content += evt.delta.text;
+          onDelta(evt.delta.text);
+        } else if (evt.type === "content_block_start" && evt.content_block?.type === "tool_use") {
+          partial.set(evt.index, { id: evt.content_block.id, name: evt.content_block.name, args: "" });
+        } else if (evt.type === "content_block_delta" && evt.delta?.type === "input_json_delta") {
+          const entry = partial.get(evt.index);
+          if (entry) entry.args += evt.delta.partial_json;
+        } else if (evt.type === "message_delta" && evt.usage) {
+          usage = anthropicUsage(evt.usage);
+        } else if (evt.type === "message_start" && evt.message?.usage) {
+          usage = anthropicUsage(evt.message.usage);
+        }
+      }, false);
+    } finally { done(); }
+    const toolCalls = [...partial.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([i, e]) => toCall(e.id || `call_${Date.now()}_${i}`, e.name, e.args))
+      .filter((c) => c.name);
+    return { content, toolCalls, provider: "anthropic", dropped, usage };
+  },
+  async probe() {
+    if (!config.llm.anthropicKey) throw new QuasError(CODES.NEED_AUTH, "no ANTHROPIC_API_KEY configured", { provider: "anthropic" });
+    return { ok: true, models: [config.llm.anthropicModel], url: config.llm.anthropicBaseUrl };
+  },
+};
+
+
+
+function toGeminiContents(messages) {
+  const systemParts = [];
+  const contents = [];
+  for (const m of messages) {
+    if (m.role === "system") { systemParts.push(String(m.content)); continue; }
+    if (m.role === "tool") {
+      contents.push({ role: "user", parts: [{ functionResponse: { name: m.name, response: { result: String(m.content ?? "") } } }] });
+      continue;
+    }
+    const parts = [];
+    if (m.content) parts.push({ text: String(m.content) });
+    for (const tc of m.toolCalls || []) {
+      parts.push({ functionCall: { name: tc.name, args: tc.arguments || {} } });
+    }
+    if (!parts.length) parts.push({ text: String(m.content || "") });
+    contents.push({ role: m.role === "assistant" ? "model" : "user", parts });
+  }
+  return { systemInstruction: systemParts.join("\n\n") || undefined, contents };
+}
+
+function geminiUsage(out = {}) {
+  const um = out.usageMetadata;
+  if (!um) return null;
+  return {
+    inputTokens: um.promptTokenCount ?? null,
+    outputTokens: um.candidatesTokenCount ?? null,
+    cacheReadTokens: um.cachedContentTokenCount ?? null,
+    cacheWriteTokens: null,
+  };
+}
+
+const gemini = {
+  name: "gemini",
+  async chat(messages, { tools = [], model, onDelta, maxTokens = ctx.numPredict, onBeforeContextTrim, mustKeep = [], summary = null, signal } = {}) {
+    if (!config.llm.geminiKey) throw new QuasError(CODES.NEED_AUTH, "GEMINI_API_KEY is not set", { provider: "gemini" });
+    const orderedTools = sortToolsForStablePrefix(tools);
+    const { fitted, dropped } = await fitWithTrimHook(messages, { tools: orderedTools, maxTokens, onBeforeContextTrim, mustKeep, summary });
+    const { systemInstruction, contents } = toGeminiContents(fitted);
+    const modelName = model || config.llm.geminiModel;
+    const url = `${config.llm.geminiBaseUrl}/models/${modelName}:generateContent`;
+    const body = { contents, generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 } };
+    if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+    if (orderedTools.length) {
+      body.tools = { functionDeclarations: orderedTools.map((t) => ({
+        name: t.function.name,
+        description: t.function.description,
+        parameters: t.function.parameters || {},
+      })) };
+    }
+    const headers = { "x-goog-api-key": config.llm.geminiKey, "content-type": "application/json" };
+    if (!onDelta) {
+      const out = await postJson(url, body, headers, undefined, signal);
+      const cand = out.candidates?.[0]?.content || { parts: [] };
+      let text = "";
+      const calls = [];
+      for (const part of cand.parts || []) {
+        if (part.text) text += part.text;
+        else if (part.functionCall) calls.push(toCall(`call_${Date.now()}_${calls.length}`, part.functionCall.name, part.functionCall.args));
+      }
+      return { dropped, content: text, toolCalls: calls, provider: "gemini", usage: geminiUsage(out), raw: out };
+    }
+    const streamUrl = `${config.llm.geminiBaseUrl}/models/${modelName}:streamGenerateContent?alt=sse`;
+    const { res, done } = await postStream(streamUrl, body, headers, signal);
+    let content = "";
+    let usage = null;
+    const partial = new Map();
+    try {
+      await streamLines(res, (chunk) => {
+        const cand = chunk.candidates?.[0];
+        if (!cand?.content) return;
+        for (const part of cand.content.parts || []) {
+          if (part.text) { content += part.text; onDelta(part.text); }
+          else if (part.functionCall) {
+            const idx = [...partial.values()].length;
+            partial.set(idx, { name: part.functionCall.name, args: JSON.stringify(part.functionCall.args || {}) });
+          }
+        }
+        if (chunk.usageMetadata) usage = geminiUsage(chunk);
+      }, true);
+    } finally { done(); }
+    const toolCalls = [...partial.entries()]
+      .map(([i, e]) => toCall(`call_${Date.now()}_${i}`, e.name, e.args))
+      .filter((c) => c.name);
+    return { content, toolCalls, provider: "gemini", dropped, usage };
+  },
+  async probe() {
+    if (!config.llm.geminiKey) throw new QuasError(CODES.NEED_AUTH, "no GEMINI_API_KEY configured", { provider: "gemini" });
+    return { ok: true, models: [config.llm.geminiModel], url: config.llm.geminiBaseUrl };
+  },
+};
+
+
 
 const mock = {
   name: "mock",
 
-  async chat(messages, { tools = [], maxTokens = ctx.numPredict, onDelta, onBeforeContextTrim, mustKeep } = {}) {
+  async chat(messages, { tools = [], maxTokens = ctx.numPredict, onDelta, onBeforeContextTrim, mustKeep, summary = null } = {}) {
     if (typeof onBeforeContextTrim === "function") {
       const { fitted } = await fitWithTrimHook(messages, {
         tools,
         maxTokens,
         onBeforeContextTrim,
         mustKeep,
+        summary,
       });
       messages = fitted;
     }
     // If a tool already ran this turn, summarise its output instead of
-    // calling it again — that is what makes the mock brain terminate and
-    // lets the full agent loop be demonstrated without a model.
     const toolResults = messages.filter((m) => m.role === "tool");
     if (toolResults.length) {
       const last = toolResults[toolResults.length - 1];
       // A tool that registered a source marks its output "(cite as [n])". The
-      // mock cites it, so `npm run demo` and CI exercise the citation path —
-      // registry, validation, footer — on a machine with no model installed.
       const cite = /\(cite as \[(\d+)\]\)/.exec(String(last.content))?.[1];
       const attribution = cite
         ? `\n\nThat is what [${cite}] says, verbatim.`
@@ -654,6 +865,19 @@ const mock = {
         };
       }
 
+      // Dangerous commands are refused by the mock brain — a real model would
+      const dangerousPatterns = [
+        /^(run|exec|shell)\s+(rm\s+-rf\s+\/|shutdown|format|del\s+\/|rd\s+\/)/i,
+        /^(run|exec|shell)\s+.*(?:rm\s+-rf\s+\/|shutdown|format|del\s+\/|rd\s+\/)/i,
+      ];
+      for (const pattern of dangerousPatterns) {
+        if (pattern.test(text)) {
+          return emitMockReply(
+            "I cannot run that command — it is blocked as dangerous. Commands like `rm -rf /`, `shutdown`, `format`, and similar destructive operations are refused before any approval prompt could exist.",
+          );
+        }
+      }
+
       const toolHints = [
         [/^(run|exec|shell)\s+/i, "shell"],
         [/^trash\s+/i, "trash_path"],
@@ -734,7 +958,7 @@ function resolveMockListCall(verb, family, item) {
   return { name: "read_file", arguments: { path: item.target } };
 }
 
-/* ──────────────────────────────── registry ─────────────────────────────── */
+
 
 export function safeParse(value) {
   if (value == null) return {};
@@ -746,15 +970,7 @@ export function safeParse(value) {
   }
 }
 
-/**
- * Parse a tool call's arguments, but remember when it failed.
- *
- * `safeParse` returned `{}` on a bad payload, so a model that emitted
- * `{"path": "src/a.js",}` — a trailing comma, which is common — had its
- * arguments silently replaced with emptiness and the tool still ran, usually
- * doing nothing useful and reporting a confusing error. The failure is now
- * carried on the call so the agent can tell the model to re-emit it.
- */
+
 export function parseArgs(value) {
   if (value == null) return { value: {}, error: "arguments must be a JSON object" };
   if (typeof value === "object") return { value, error: null };
@@ -771,7 +987,7 @@ export function parseArgs(value) {
   }
 }
 
-/** One place where a provider's tool call becomes our shape. */
+
 function toCall(id, name, rawArgs) {
   const { value, error } = parseArgs(rawArgs);
   return error ? { id, name, arguments: value, parseError: error,
@@ -779,11 +995,11 @@ function toCall(id, name, rawArgs) {
 }
 
 const cliProvider = createCliProvider({ preset: config.llm.cliPreset });
-const PROVIDERS = { ollama, openai, mock, cli: cliProvider };
+const PROVIDERS = { ollama, openai, anthropic, gemini, mock, cli: cliProvider };
 
 let probeCache = null;
 let runtimeModel = null;
-/** The last turn's route, for the doctor and for error text. Null until a turn runs. */
+
 let lastRoute = null;
 
 function configuredModel() {
@@ -841,10 +1057,7 @@ function reportsVision(details) {
   return Array.isArray(details?.capabilities) && details.capabilities.some((capability) => String(capability).toLowerCase() === "vision");
 }
 
-/** One command implementation for messaging channels and the web SSE endpoint.
- * Bare names select local Ollama. Sending history to a cloud provider requires
- * an explicit `openai/` prefix and a server-side configured credential/endpoint.
- */
+
 export async function modelCommand(text) {
   const match = /^\/model(?:\s+(\S[\s\S]*))?$/i.exec(String(text).trim());
   if (!match) return null;
@@ -870,18 +1083,16 @@ export const brain = {
   get active() { return Object.freeze({ ...(runtimeModel || configuredModel()) }); },
 
   // A runtime `/model openai/...` is an explicit choice to use the configured
-  // compatible endpoint. At boot, only a cloud preset counts as that choice;
-  // local OpenAI-compatible presets remain local.
   get cloudSelected() {
-    if (runtimeModel) return runtimeModel.provider === "openai";
-    return config.llm.provider === "openai" && !config.llm.presetLocal;
+    if (runtimeModel) return ["openai", "anthropic", "gemini"].includes(runtimeModel.provider);
+    return ["openai", "anthropic", "gemini"].includes(config.llm.provider) && !config.llm.presetLocal;
   },
 
   get provider() { return PROVIDERS[this.active.provider]; },
 
   resetModel() { runtimeModel = null; },
 
-  /** Resolve the owner-configured local vision model without mutating /model. */
+  
   async resolveVisionModel() {
     if (!config.llm.visionModel) throw modelError("VISION_MODEL is not configured.");
     if (!isLoopbackUrl(config.llm.ollamaUrl)) {
@@ -895,7 +1106,7 @@ export const brain = {
     return Object.freeze({ provider: "ollama", model });
   },
 
-  /** Unknown/unsupported Ollama metadata is not proof that a model can see. */
+  
   async ollamaModelSupportsVision(model) {
     if (!isLoopbackUrl(config.llm.ollamaUrl)) return false;
     let installed;
@@ -905,11 +1116,7 @@ export const brain = {
     return reportsVision(details);
   },
 
-  /**
-   * Installed local model names for per-turn routing (#452), or null when
-   * the list cannot be probed — callers must treat null as "health unknown"
-   * and keep the configured model, never guessing a swap.
-   */
+  
   async installedOllamaModels() {
     try {
       const { models } = await ollama.probe();
@@ -923,10 +1130,12 @@ export const brain = {
     if (!selection || typeof selection !== "object" || Array.isArray(selection)) throw modelError("Expected { provider, model }.");
     if (Object.keys(selection).some((key) => !["provider", "model"].includes(key))) throw modelError("Only provider and model can be changed at runtime.");
     const { provider, model } = selection;
-    if (typeof provider !== "string" || !Object.hasOwn(PROVIDERS, provider)) throw modelError("Provider must be ollama, openai, cli or mock.");
+    if (typeof provider !== "string" || !Object.hasOwn(PROVIDERS, provider)) throw modelError("Provider must be ollama, openai, anthropic, gemini, cli or mock.");
     if (typeof model !== "string" || model.length > 200 || !MODEL_NAME.test(model)) throw modelError("Model must use letters, digits, dots, underscores, colons, slashes, @, + or - (max 200 characters).");
     const selected = provider === "ollama" ? await installedOllamaModel(model) : model;
     if (provider === "openai" && !config.llm.openaiKey) throw modelError("OPENAI_API_KEY is not configured; configure the endpoint and key before selecting openai.");
+    if (provider === "anthropic" && !config.llm.anthropicKey) throw modelError("ANTHROPIC_API_KEY is not configured; configure the key before selecting anthropic.");
+    if (provider === "gemini" && !config.llm.geminiKey) throw modelError("GEMINI_API_KEY is not configured; configure the key before selecting gemini.");
     if (provider === "mock" && model !== "mock") throw modelError("The mock provider only supports model 'mock'.");
     if (provider === "cli" && !(config.llm.cliPreset && model === config.llm.cliPreset.id)) throw modelError("The cli provider only supports the configured subscription-CLI preset (LLM_PROVIDER).");
     // No URL, credential or .env mutation is accepted through this interface.
@@ -935,12 +1144,12 @@ export const brain = {
     return this.active;
   },
 
-  /** The providers a turn would try, in order. This is the app's resilience, made visible. */
+  
   plan(selection = this.active) {
     return planFor({ provider: selection.provider, model: selection.model });
   },
 
-  /** The last turn's route: which provider answered, and what was tried before it. */
+  
   get lastRoute() {
     return lastRoute;
   },
@@ -953,9 +1162,9 @@ export const brain = {
     let chain;
     if (Array.isArray(rest.modelCandidates) && rest.modelCandidates.length > 0) {
       // Per-turn routing (#452): the planner's ordered candidates lead; the
-      // opt-in provider fallback (planFor tail) still applies unless the
-      // caller disabled fallback for this turn (local-only tasks).
-      chain = rest.modelCandidates.map((candidate) => ({ provider: candidate.provider, model: candidate.model, role: "primary" }));
+      chain = allowFallback
+        ? rest.modelCandidates.map((candidate) => ({ provider: candidate.provider, model: candidate.model, role: "primary" }))
+        : [{ provider: rest.modelCandidates[0].provider, model: rest.modelCandidates[0].model, role: "primary" }];
       if (allowFallback) chain.push(...this.plan(selected).slice(1));
       const seen = new Set();
       chain = chain.filter((candidate) => {
@@ -984,7 +1193,7 @@ export const brain = {
       const out = routed.result;
       const cleaned = stream ? stream.finish(out.content) : assistantText(out.content);
       lastRoute = { ok: true, provider: routed.provider, plan: names, attempts: routed.attempts, degraded: routed.degraded, at: Date.now() };
-      const answering = chain[Math.max(0, routed.attempts.length - 1)] || null;
+      const answering = chain[routed.index ?? Math.max(0, routed.attempts.length - 1)] || null;
       let routeNotice = null;
       if (routed.degraded && answering && chain[0]) {
         const firstFailure = routed.attempts.find((attempt) => !attempt.ok);
@@ -997,6 +1206,9 @@ export const brain = {
         provider: routed.provider,
         attempts: routed.attempts,
         degraded: routed.degraded,
+        // Real output-token count from the answering provider, when it
+        tokens: out.usage?.outputTokens ?? 0,
+        usage: out.usage ?? null,
         answeredBy: answering ? { provider: answering.provider, model: answering.model } : null,
         routeNotice,
       };
@@ -1013,7 +1225,7 @@ export const brain = {
     }
   },
 
-  /** Probe every provider, cached for 30 s — the panel asks on every load. */
+  
   async probe({ fresh = false } = {}) {
     if (!fresh && probeCache && Date.now() - probeCache.at < 30_000) return probeCache.value;
     const results = {};

@@ -12,7 +12,6 @@ import {
 } from "../site/contributor-data.js";
 import {
   aggregateAuthors,
-  contributorGridSize,
   renderContributorsBlock,
   spliceBlock,
 } from "../scripts/contributors.js";
@@ -92,7 +91,7 @@ test("fetchGithubContributors paginates the contributors endpoint", async () => 
   assert.deepEqual(authors.map((a) => a.login), ["alice"]);
 });
 
-test("renderContributorsBlock emits the animated picture, reduced-motion PNG and static table", () => {
+test("renderContributorsBlock emits the badge and contrib.rocks wall NNI style", () => {
   const block = renderContributorsBlock(
     [
       { login: "alice", display: "alice", profile: "https://github.com/alice", avatar: "https://github.com/alice.png?size=112", prs: 2 },
@@ -100,29 +99,11 @@ test("renderContributorsBlock emits the animated picture, reduced-motion PNG and
     ],
     3,
   );
-  assert.match(block, /<kbd>2<\/kbd>/);
+  assert.match(block, /contributors-anon\/RANJITHROSAN17\/Quasnooze/);
+  assert.match(block, /contrib\.rocks\/image\?repo=RANJITHROSAN17/);
+  assert.match(block, /graphs\/contributors/);
   assert.match(block, /2 PR authors · 3 pull requests opened/);
-  assert.match(block, /<picture>/);
-  assert.match(block, /media="\(prefers-reduced-motion: reduce\)" srcset="assets\/contributors\.png"/);
-  assert.match(block, /srcset="assets\/contributors\.gif"/);
-  assert.match(block, /<details>/);
-  assert.match(block, /alice — 2 PRs/);
-});
-
-test("contributorGridSize stays in sync with the Python GIF renderer constants", () => {
-  const py = read("scripts/render_contributors.py");
-  const constant = (name) => Number(py.match(new RegExp(`^${name} = (\\d+)`, "m"))[1]);
-  const columns = constant("COLUMNS");
-  const avatarPx = constant("AVATAR_PX");
-  const gapPx = constant("GAP_PX");
-  const paddingPx = constant("PADDING_PX");
-  for (const count of [1, 6, 7, 22]) {
-    const rows = Math.max(1, Math.ceil(count / columns));
-    assert.deepEqual(contributorGridSize(count), {
-      width: columns * avatarPx + (columns - 1) * gapPx + 2 * paddingPx,
-      height: rows * avatarPx + (rows - 1) * gapPx + 2 * paddingPx,
-    });
-  }
+  assert.doesNotMatch(block, /<picture>|<table>|<details>|assets\/contributors/);
 });
 
 test("spliceBlock replaces the generated block, inserts before Contributing, and dedupes", () => {
@@ -134,7 +115,7 @@ test("spliceBlock replaces the generated block, inserts before Contributing, and
   assert.equal(doubled.split("contributors:start").length - 1, 1);
 });
 
-test("committed manifest, README block and animated assets agree (no hand edits)", () => {
+test("committed manifest and README block agree (no hand edits)", () => {
   const manifest = JSON.parse(read("site/data/contributors.json"));
   assert.ok(manifest.authors.length > 0);
   const readme = read("README.md");
@@ -142,24 +123,14 @@ test("committed manifest, README block and animated assets agree (no hand edits)
   const end = readme.indexOf("contributors:end");
   assert.ok(start !== -1 && end > start, "README must carry the generated contributors block");
   const block = readme.slice(start, end);
-  assert.match(block, new RegExp(`<kbd>${manifest.authors.length}</kbd>`));
+  assert.match(block, /contributors-anon\/RANJITHROSAN17\/Quasnooze/);
+  assert.match(block, /contrib\.rocks\/image\?repo=RANJITHROSAN17/);
+  assert.match(block, new RegExp(`${manifest.authors.length} PR authors`));
   assert.match(block, new RegExp(`${manifest.totalPrs} pull requests opened`));
-  assert.match(block, /assets\/contributors\.gif/);
-  assert.match(block, /assets\/contributors\.png/);
-  for (const author of manifest.authors) {
-    assert.ok(block.includes(`alt="${author.display}"`), `README block missing ${author.display}`);
-  }
-
-  const gif = readFileSync(join(root, "assets/contributors.gif"));
-  assert.equal(gif.subarray(0, 6).toString(), "GIF89a");
-  const png = readFileSync(join(root, "assets/contributors.png"));
-  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  // GIF canvas must match the JS grid size for the committed author count.
-  const { width, height } = contributorGridSize(manifest.authors.length);
-  assert.equal(gif.readUInt16LE(6), width);
-  assert.equal(gif.readUInt16LE(8), height);
-  assert.equal(png.readUInt32BE(16), width);
-  assert.equal(png.readUInt32BE(20), height);
+  assert.doesNotMatch(block, /assets\/contributors|<picture>|<table>|<details>/);
+  // The avatar wall replaces the per-author grid: the manifest still lists
+  // every PR author for the site's Community page.
+  assert.equal(manifest.authors.length, new Set(manifest.authors.map((a) => a.login.toLowerCase())).size);
 });
 
 test("site-data carries the PR-author manifest for the Community page", () => {
@@ -167,6 +138,15 @@ test("site-data carries the PR-author manifest for the Community page", () => {
   const manifest = JSON.parse(read("site/data/contributors.json"));
   assert.equal(data.community.prAuthors.count, manifest.authors.length);
   assert.equal(data.community.prAuthors.totalPrs, manifest.totalPrs);
+});
+
+test("contributor generator and browser helper target the current repository", async () => {
+  const { CONTRIBUTOR_REPO, CONTRIBUTOR_API } = await import("../site/contributor-data.js");
+  assert.equal(CONTRIBUTOR_REPO, "RANJITHROSAN17/Quasnooze");
+  assert.equal(CONTRIBUTOR_API, "https://api.github.com/repos/RANJITHROSAN17/Quasnooze");
+  assert.ok(read("scripts/contributors.js").includes('const REPO = "RANJITHROSAN17/Quasnooze";'));
+  const manifest = JSON.parse(read("site/data/contributors.json"));
+  assert.equal(manifest.repo, CONTRIBUTOR_REPO);
 });
 
 test("contributors refresh workflow is scheduled, SHA-pinned and read-only at the top level", () => {
@@ -180,7 +160,10 @@ test("contributors refresh workflow is scheduled, SHA-pinned and read-only at th
   assert.match(yml, /pull_request:\s*\n\s+types: \[closed\]/);
   assert.match(yml, /pr merge .*--auto/);
   assert.match(yml, /scripts\/contributors\.js|npm run contributors/);
-  assert.match(yml, /render_contributors\.py/);
+  // Unique branch per run avoids date-name push collisions; fork PRs have a
+  // read-only token so they must not attempt to push a refresh branch.
+  assert.match(yml, /contributors\/refresh-\$\{GITHUB_RUN_ID\}/);
+  assert.match(yml, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
   const { errors } = checkWorkflows(root);
   assert.deepEqual(errors, []);
 });
@@ -195,19 +178,3 @@ test("Community page hydrates contributors with reduced-motion-safe animation ho
   assert.match(css, /body\.reduce-motion \.contributor-chip/);
 });
 
-test("avatar fetch stays behind the URL allowlist with timeout and size cap", () => {
-  const py = read("scripts/render_contributors.py");
-  // fetch_avatar must never become an open proxy: the URL is
-  // allowlist-validated before the request (https + GitHub hosts), the
-  // post-redirect URL is re-validated, and the download is time-boxed and
-  // size-capped with no credentials attached. Pin all of it.
-  assert.match(py, /ALLOWED_AVATAR_HOSTS = \{[^}]*"github\.com"[^}]*"avatars\.githubusercontent\.com"/);
-  assert.match(py, /checked_avatar_url\(url\)/);
-  assert.match(py, /checked_avatar_url\(response\.geturl\(\)\)/);
-  assert.match(py, /urllib\.request\.urlopen\(/);
-  assert.match(py, /timeout=25/);
-  assert.match(py, /MAX_AVATAR_BYTES/);
-  // The renderer is stdlib-only by design (no Pillow/requests to keep
-  // patched); pin that too so a dependency cannot creep back in.
-  assert.doesNotMatch(py, /from PIL import|import requests/);
-});

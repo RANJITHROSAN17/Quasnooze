@@ -33,7 +33,7 @@ export function upgradeCommandFor({ root = SRC_ROOT, gitPresent = existsSync(joi
   void root;
   return gitPresent
     ? "git pull && npm install"
-    : "npm install -g @quasynvo/quasnooze@latest";
+    : "npm install -g quasnooze@latest";
 }
 
 export function installedVersion(root = SRC_ROOT) {

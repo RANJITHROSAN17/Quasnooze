@@ -15,19 +15,19 @@ export function computeHardwareRecommendation({
   const ram = Math.max(0, Number(ramGb) || 0);
   const disk = Math.max(0, Number(freeDiskGb) || 0);
 
-  let model = "qwen3:4b";
-  let approxDownloadGb = 2.6;
+  let model = "qwen4:8b";
+  let approxDownloadGb = 5.0;
   let tier = "balanced";
   let reason = `Selected for ~${ram.toFixed(0)} GB RAM: balanced speed and tool-calling accuracy.`;
 
   if (ram > 0 && ram < 6) {
-    model = "qwen3:1.7b";
-    approxDownloadGb = 1.4;
+    model = "qwen4:1.7b";
+    approxDownloadGb = 1.6;
     tier = "compact";
     reason = `With ~${ram.toFixed(0)} GB RAM, the compact model reduces memory pressure and swapping.`;
   } else if (ram >= 12) {
-    model = "qwen3:8b";
-    approxDownloadGb = 5.2;
+    model = "qwen4:32b";
+    approxDownloadGb = 19.0;
     tier = "capable";
     reason = `With ~${ram.toFixed(0)} GB RAM, there is headroom for stronger reasoning and tool accuracy.`;
   }

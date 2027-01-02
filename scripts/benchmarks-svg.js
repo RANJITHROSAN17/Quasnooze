@@ -86,6 +86,7 @@ export function buildBenchmarkRows(baseline) {
   const conv = baseline?.conversation || {};
   const ret = baseline?.retrieval || {};
   const speech = baseline?.speech || {};
+  const feat = baseline?.features || {};
   const matched = needNumber(fast.matched, "fast_path.matched");
   const positives = needNumber(fast.positives, "fast_path.positives");
   const wrongRoutes = needNumber(fast.wrong_routes, "fast_path.wrong_routes");
@@ -100,6 +101,15 @@ export function buildBenchmarkRows(baseline) {
   const noisy = needNumber(speech.noisy, "speech.noisy");
   const numbersNames = needNumber(speech.numbers_names, "speech.numbers_names");
   needNumber(speech.utterances, "speech.utterances");
+  const ptBatched = needNumber(feat.parallel_tools_batched, "features.parallel_tools_batched");
+  const ptExpected = needNumber(feat.parallel_tools_expected, "features.parallel_tools_expected");
+  const ptBatches = needNumber(feat.parallel_tools_batches, "features.parallel_tools_batches");
+  const teleCaptured = needNumber(feat.telemetry_captured, "features.telemetry_captured");
+  const teleFields = needNumber(feat.telemetry_fields, "features.telemetry_fields");
+  const retryPassed = needNumber(feat.retry_passed, "features.retry_passed");
+  const retryScenarios = needNumber(feat.retry_scenarios, "features.retry_scenarios");
+  const defPassed = needNumber(feat.defaults_passed, "features.defaults_passed");
+  const defTotal = needNumber(feat.defaults_total, "features.defaults_total");
 
   return [
     {
@@ -158,6 +168,34 @@ export function buildBenchmarkRows(baseline) {
       sub: "· weakest",
       gradient: "gradient_amber",
     },
+    {
+      label: "Parallel tool calls — independent read-only batched",
+      pct: ptExpected ? (ptBatched / ptExpected) * 100 : 100,
+      value: `${ptBatched}/${ptExpected}`,
+      sub: `· ${ptBatches} batch(es)`,
+      gradient: "gradient_green",
+    },
+    {
+      label: "Token telemetry — provider-reported usage captured",
+      pct: teleFields ? (teleCaptured / teleFields) * 100 : 100,
+      value: `${teleCaptured}/${teleFields}`,
+      sub: "· fields",
+      gradient: "gradient_green",
+    },
+    {
+      label: "Retry with backoff — transient failures recovered",
+      pct: retryScenarios ? (retryPassed / retryScenarios) * 100 : 100,
+      value: `${retryPassed}/${retryScenarios}`,
+      sub: "· scenarios",
+      gradient: "gradient_green",
+    },
+    {
+      label: "Model defaults — current catalogue entries",
+      pct: defTotal ? (defPassed / defTotal) * 100 : 100,
+      value: `${defPassed}/${defTotal}`,
+      sub: "· shipped defaults",
+      gradient: "gradient_green",
+    },
   ];
 }
 
@@ -213,6 +251,10 @@ export function renderBenchmarksSvg(themeName, baseline) {
     <linearGradient id="gradient_amber" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#f59e0b" />
       <stop offset="100%" stop-color="#fbbf24" />
+    </linearGradient>
+    <linearGradient id="gradient_green" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#22c55e" />
     </linearGradient>
   </defs>
   <rect x="0.5" y="0.5" width="${width - 1}" height="${totalHeight - 1}" rx="12" fill="${palette.bg}" stroke="${palette.border}" />

@@ -551,3 +551,16 @@ test("Phase 6 Step 0: report.save performs real SHA-256 verification and disting
     assert.match(exDup.stepResults.find((r) => r.action === "report.save").error, /already exists/i);
   });
 });
+
+test("Workflow Studio controls have programmatic labels and teachLog is a polite live region", () => {
+  const html = readFileSync(new URL("../public/workflows.html", import.meta.url), "utf8");
+  assert.match(html, /<label[^>]*\bfor="wfFilter"[^>]*>[^<]+<\/label>/, "#wfFilter needs an associated label");
+  assert.match(html, /<label[^>]*\bfor="teachName"[^>]*>[^<]+<\/label>/, "#teachName needs an associated label");
+  assert.match(html, /<label[^>]*\bfor="teachActionSelect"[^>]*>[^<]+<\/label>/, "#teachActionSelect needs an associated label");
+  assert.match(html, /<label[^>]*\bfor="addStepSelect"[^>]*>[^<]+<\/label>/, "#addStepSelect needs an associated label");
+  const teachLog = html.match(/<div[^>]*\bid="teachLog"[^>]*>/);
+  assert.ok(teachLog, "#teachLog element should exist");
+  assert.match(teachLog[0], /\brole="status"/, "#teachLog needs role='status'");
+  assert.match(teachLog[0], /\baria-live="polite"/, "#teachLog needs aria-live='polite'");
+  assert.match(teachLog[0], /\baria-atomic="true"/, "#teachLog needs aria-atomic='true'");
+});

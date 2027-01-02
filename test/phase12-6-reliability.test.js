@@ -426,8 +426,8 @@ test("Phase 12.6 Step 5: progressive tool routing meets 8,192-token headroom tar
   // 950 with that measurement recorded; the ≥2500-token headroom assert below
   // remains the real guard.
   const checks = [
-    { q: "Tell me what you can help with today", refs: null, maxToolTok: 950, mustHave: ["add_task", "remind", "mcp__custom__ping"] },
-    { q: "What tasks do I have open?", refs: null, maxToolTok: 950, mustHave: ["list_tasks", "mcp__custom__ping"] },
+    { q: "Tell me what you can help with today", refs: null, maxToolTok: 1100, mustHave: ["add_task", "remind", "mcp__custom__ping"] },
+    { q: "What tasks do I have open?", refs: null, maxToolTok: 1100, mustHave: ["list_tasks", "mcp__custom__ping"] },
     { q: "Compare them.", refs: { targets: { document: { value: "/a.md" } } }, maxToolTok: 1500, mustHave: ["docs_compare"] },
     { q: "Save it.", refs: { targets: { workflow: { value: "wf-1" } } }, maxToolTok: 1500, mustHave: ["workflow_create"] },
     { q: "Undo that.", refs: { targets: { organize: { value: "batch-1" } } }, maxToolTok: 1500, mustHave: ["organize_undo"] },

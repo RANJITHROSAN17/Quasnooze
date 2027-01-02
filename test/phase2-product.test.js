@@ -10,16 +10,16 @@ import { searchDocuments } from "../src/documents.js";
 
 test("recommendOllamaModel picks hardware-aware models and warns on low disk", () => {
   const small = recommendOllamaModel({ totalMemBytes: 4 * 1024 ** 3 });
-  assert.equal(small.model, "qwen3:1.7b");
+  assert.equal(small.model, "qwen4:1.7b");
   assert.equal(small.tier, "compact");
-  assert.match(small.fallbackCommand, /ollama pull qwen3:1\.7b/);
+  assert.match(small.fallbackCommand, /ollama pull qwen4:1\.7b/);
 
   const mid = recommendOllamaModel({ totalMemBytes: 8 * 1024 ** 3 });
-  assert.equal(mid.model, "qwen3:4b");
+  assert.equal(mid.model, "qwen4:8b");
   assert.equal(mid.tier, "balanced");
 
   const large = recommendOllamaModel({ totalMemBytes: 16 * 1024 ** 3 });
-  assert.equal(large.model, "qwen3:8b");
+  assert.equal(large.model, "qwen4:32b");
   assert.equal(large.tier, "capable");
 
   const lowDisk = recommendOllamaModel({ totalMemBytes: 8 * 1024 ** 3, freeDiskBytes: 2 * 1024 ** 3 });
@@ -138,5 +138,20 @@ test("desktop UI mock contract stays aligned with desktop.js and server.js ({ te
   assert.doesNotMatch(uiScript, /if\s*\(\s*body\.command\s*\)/, "check-desktop-ui.cjs must not check stale body.command key");
   assert.match(uiScript, /ollama:\s*\{\s*ok:\s*false,\s*models:\s*\[\]/, "check-desktop-ui.cjs /api/models mock must match real server shape");
   assert.match(uiScript, /\/api\/session\//, "check-desktop-ui.cjs must match singular /api/session/ route");
+});
+
+test("memory drawer displays fact source and valid saved date via textContent", () => {
+  const indexHtml = readFileSync("public/index.html", "utf8");
+  const loadStart = indexHtml.indexOf("async function loadMemory()");
+  assert.ok(loadStart >= 0, "loadMemory() must exist");
+  const loadBlock = indexHtml.slice(loadStart, indexHtml.indexOf("catch {}", loadStart));
+  assert.match(loadBlock, /\bf\.source\b/, "loadMemory() must read f.source");
+  assert.match(loadBlock, /\bf\.at\b/, "loadMemory() must read f.at");
+  assert.match(loadBlock, /memory\.source/, "loadMemory() must use memory.source i18n key");
+  assert.match(loadBlock, /memory\.sourceNotRecorded/, "loadMemory() must use memory.sourceNotRecorded i18n key");
+  assert.match(loadBlock, /memory\.saved/, "loadMemory() must use memory.saved i18n key");
+  assert.match(loadBlock, /Number\.isNaN\([^)]*getTime\(\)\)/, "loadMemory() must guard invalid f.at dates");
+  assert.doesNotMatch(loadBlock, /toLocaleString\(['"]en-IN['"]/, "saved date must respect user locale");
+  assert.doesNotMatch(loadBlock, /innerHTML/, "memory drawer must not use innerHTML");
 });
 

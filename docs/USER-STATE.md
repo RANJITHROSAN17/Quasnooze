@@ -62,7 +62,7 @@ consented manual validation; path simulation is not such validation.
 Three things, plainly:
 
 1. **Removing the app is not deleting your data.** Uninstalling the npm
-   package (`npm uninstall -g @quasynvo/quasnooze`), clearing npx caches, or deleting
+   package (`npm uninstall -g quasnooze`), clearing npx caches, or deleting
    a checkout leaves the personal state directory untouched. Nothing in the
    removal path deletes conversations, memory, tasks, schedules, skills or
    approval grants.

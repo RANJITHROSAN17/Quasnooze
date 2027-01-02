@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="566" viewBox="0 0 860 566" role="img" aria-label="Quasnooze measured benchmark results">
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="782" viewBox="0 0 860 782" role="img" aria-label="Quasnooze measured benchmark results">
   <title>Quasnooze — measured, reproducible results</title>
   <desc>Offline synthetic corpora shipped in this repo. Speech evaluated on synthetic text (48 utterances), not a physical microphone.</desc>
   <defs>
@@ -19,8 +19,12 @@
       <stop offset="0%" stop-color="#f59e0b" />
       <stop offset="100%" stop-color="#fbbf24" />
     </linearGradient>
+    <linearGradient id="gradient_green" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
   </defs>
-  <rect x="0.5" y="0.5" width="859" height="565" rx="12" fill="#0d1117" stroke="#30363d" />
+  <rect x="0.5" y="0.5" width="859" height="781" rx="12" fill="#0d1117" stroke="#30363d" />
   <text x="28" y="36" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#f0f6fc">Quasnooze — measured, reproducible results</text>
   <text x="28" y="56" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="12" fill="#8b949e">Offline synthetic corpora shipped in this repo · reproduce: npm run bench:check · full tables: docs/RESULTS.md</text>
 <g transform="translate(0, 92)">
@@ -71,5 +75,29 @@
   <rect x="28" y="10" width="427" height="12" rx="6" fill="url(#gradient_amber)" />
   <text x="654" y="20" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, monospace" font-size="12.5" font-weight="600"><tspan fill="#58a6ff">70.0%</tspan><tspan fill="#8b949e" font-weight="500"> · weakest</tspan></text>
 </g>
-  <text x="28" y="548" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">Speech: 48 synthetic utterances · Does not measure a physical microphone, spontaneous phrasing, or a named model's intelligence.</text>
+<g transform="translate(0, 524)">
+  <text x="28" y="0" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#c9d1d9">Parallel tool calls — independent read-only batched</text>
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="#21262d" />
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="url(#gradient_green)" />
+  <text x="654" y="20" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, monospace" font-size="12.5" font-weight="600"><tspan fill="#58a6ff">3/3</tspan><tspan fill="#8b949e" font-weight="500"> · 1 batch(es)</tspan></text>
+</g>
+<g transform="translate(0, 578)">
+  <text x="28" y="0" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#c9d1d9">Token telemetry — provider-reported usage captured</text>
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="#21262d" />
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="url(#gradient_green)" />
+  <text x="654" y="20" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, monospace" font-size="12.5" font-weight="600"><tspan fill="#58a6ff">2/2</tspan><tspan fill="#8b949e" font-weight="500"> · fields</tspan></text>
+</g>
+<g transform="translate(0, 632)">
+  <text x="28" y="0" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#c9d1d9">Retry with backoff — transient failures recovered</text>
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="#21262d" />
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="url(#gradient_green)" />
+  <text x="654" y="20" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, monospace" font-size="12.5" font-weight="600"><tspan fill="#58a6ff">3/3</tspan><tspan fill="#8b949e" font-weight="500"> · scenarios</tspan></text>
+</g>
+<g transform="translate(0, 686)">
+  <text x="28" y="0" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#c9d1d9">Model defaults — current catalogue entries</text>
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="#21262d" />
+  <rect x="28" y="10" width="610" height="12" rx="6" fill="url(#gradient_green)" />
+  <text x="654" y="20" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, monospace" font-size="12.5" font-weight="600"><tspan fill="#58a6ff">5/5</tspan><tspan fill="#8b949e" font-weight="500"> · shipped defaults</tspan></text>
+</g>
+  <text x="28" y="764" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">Speech: 48 synthetic utterances · Does not measure a physical microphone, spontaneous phrasing, or a named model's intelligence.</text>
 </svg>

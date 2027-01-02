@@ -60,7 +60,7 @@ flowchart TD
   Q -->|Review security| F[Threat model + audit probes]
   Q -->|Test on hardware| G[Voice hardware acceptance]
 
-  A --> A1["quasynvo.github.io/Quasnooze/demo"]
+  A --> A1["ranjithrosan17.github.io/Quasnooze/demo"]
   B --> B1["README → Quick start"]
   C --> C1["README → How it works"]
   D --> D1["docs/RESULTS.md + npm run bench:check"]
@@ -71,9 +71,9 @@ flowchart TD
 
 ### I want to see it, in one click
 
-**[▶ Open the live demo](https://quasynvo.github.io/Quasnooze/demo/)** — the real panel, scripted
+**[▶ Open the live demo](https://ranjithrosan17.github.io/Quasnooze/demo/)** — the real panel, scripted
 answers, no model, no microphone, no install. The five motion states are at
-[`/demo/visualizer.html`](https://quasynvo.github.io/Quasnooze/demo/visualizer.html).
+[`/demo/visualizer.html`](https://ranjithrosan17.github.io/Quasnooze/demo/visualizer.html).
 
 ### I want it running locally, in about two minutes
 

@@ -75,9 +75,9 @@ test("default static inventory describes built-in capabilities, approval policie
 
     assert.equal(report.sources.builtin.state, "enabled");
     assert.equal(report.sources.builtin.sandboxed, false);
-    assert.equal(report.sources.builtin.total, 44);
+    assert.equal(report.sources.builtin.total, 45);
     assert.equal(report.sources.builtin.dangerousCount, 15);
-    assert.equal(report.sources.builtin.nonDangerousCount, 29);
+    assert.equal(report.sources.builtin.nonDangerousCount, 30);
 
     const shell = report.sources.builtin.tools.find((t) => t.name === "shell");
     const writeFile = report.sources.builtin.tools.find((t) => t.name === "write_file");

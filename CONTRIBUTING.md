@@ -25,7 +25,7 @@ first-timer CI approval step.
 ## Getting set up
 
 ```bash
-git clone https://github.com/Quasynvo/Quasnooze && cd Quasnooze
+git clone https://github.com/RANJITHROSAN17/Quasnooze && cd Quasnooze
 node --test test/docs.test.js   # one focused test — start here
 npm test          # full suite, no model needed
 npm run audit     # the adversarial self-check — does the product still refuse attacks?
@@ -41,7 +41,7 @@ for the complete clean-checkout path.
 
 ## Your first PR
 
-Browse the [open, unassigned good first issues](https://github.com/Quasynvo/Quasnooze/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22) for a place to start. Read the recent comments first to see whether another contributor has already picked up the issue. If it is free, claim it with a one-line comment; you do not need to wait for an assignment.
+Browse the [open, unassigned good first issues](https://github.com/RANJITHROSAN17/Quasnooze/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22) for a place to start. Read the recent comments first to see whether another contributor has already picked up the issue. If it is free, claim it with a one-line comment; you do not need to wait for an assignment.
 
 If an issue is labelled `up-for-grabs` but not `good first issue`, it is a medium task with more
 design freedom, not a starter task. `help wanted` means community help is welcome; it does not

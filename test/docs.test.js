@@ -183,3 +183,23 @@ test("README links to teaching-mode documentation and keeps the /plan guide sepa
   assert.match(readme, /\[Workflow Studio teaching mode\]\(docs\/WORKFLOW-STUDIO\.md\)/);
   assert.match(readme, /\[Plan workflow\]\(docs\/WORKFLOW\.md\)/);
 });
+
+test("the keyboard guide covers shortcuts in their source contexts", () => {
+  const keyboard = readFileSync(resolve(root, "docs/KEYBOARD.md"), "utf8");
+  assert.ok(readFileSync(resolve(root, "README.md"), "utf8").includes("(docs/KEYBOARD.md)"));
+  assert.ok(guide.includes("(KEYBOARD.md)"));
+  for (const [file, keys] of [
+    ["public/app-shell.js", ["Ctrl+K", "ArrowUp", "ArrowDown", "Enter", "Escape"]],
+    ["public/desktop.js", ["Escape"]],
+    ["desktop/Companion.cs", ["Ctrl+Alt+P", "Ctrl+Alt+D"]],
+    ["docs/DESKTOP-ACCESSIBILITY.md", ["Talk", "Enter", "Mute", "Space"]],
+  ]) {
+    const source = readFileSync(resolve(root, file), "utf8");
+    for (const key of keys) {
+      assert.ok(source.includes(key), file + " is missing " + key);
+      assert.ok(keyboard.includes("`" + key + "`") || keyboard.includes("**" + key), "Missing shortcut: " + key);
+    }
+  }
+  assert.ok(keyboard.includes("`Cmd+K`"));
+  assert.ok(readFileSync(resolve(root, "public/app-shell.js"), "utf8").includes("metaKey"));
+});

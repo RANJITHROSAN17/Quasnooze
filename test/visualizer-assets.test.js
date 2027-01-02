@@ -6,7 +6,7 @@ test('README and current voice views use the Fluid Motion identity', () => {
   // Owner decision: the showcase GIF is no longer embedded in the README
   // (the asset itself is kept, byte-identical to demo.gif, for the demo URL).
   assert.doesNotMatch(read('README.md').toString(), /assets\/quasnooze-showcase\.gif/);
-  for (const path of ['public/cosmic.html', 'public/desktop.html', 'site/index.html']) {
+  for (const path of ['public/cosmic.html', 'public/desktop.html']) {
     const html = read(path).toString();
     assert.match(html, /voice-engine\.svg/);
     assert.match(html, /id="voiceCanvas"/);

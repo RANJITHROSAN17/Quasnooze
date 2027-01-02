@@ -119,6 +119,7 @@ export async function measureBench({ suite = true } = {}) {
   const conversation = runEvalJson(["scripts/evaluate-conversation.js", "--json"]);
   const retrieval = runEvalJson(["scripts/evaluate-retrieval.js", "--json"]);
   const speech = runEvalJson(["scripts/evaluate-speech.js", "--json"]);
+  const features = runEvalJson(["scripts/evaluate-bench-features.js", "--json"]);
 
   const matched = Object.values(fastPath.byIntent).reduce((sum, row) => sum + row.matched, 0);
   return {
@@ -156,6 +157,19 @@ export async function measureBench({ suite = true } = {}) {
       accented: speech.conditions.accented.commandAccuracy.value,
       noisy: speech.conditions.noisy.commandAccuracy.value,
       numbers_names: speech.conditions["numbers-names"].commandAccuracy.value,
+    },
+    features: {
+      parallel_tools_batched: features.parallel_tools.batched,
+      parallel_tools_expected: features.parallel_tools.expected,
+      parallel_tools_batches: features.parallel_tools.batches,
+      parallel_tools_all_ran: features.parallel_tools.all_ran,
+      parallel_tools_settled_in_order: features.parallel_tools.settled_in_order,
+      telemetry_captured: features.token_telemetry.captured,
+      telemetry_fields: features.token_telemetry.fields,
+      retry_scenarios: features.retry_backoff.scenarios,
+      retry_passed: features.retry_backoff.passed,
+      defaults_total: features.model_defaults.total,
+      defaults_passed: features.model_defaults.passed,
     },
   };
 }
@@ -244,6 +258,34 @@ const MEASURED_ROWS = [
     // greenness (fail = 0) is enforced separately by `--check`.
     names: ["passed", "tests", "skipped", "test files"],
     measure: (m) => (m.suite ? [m.suite.pass, m.suite.tests, m.suite.skipped, m.suite.files] : [null, null, null, null]),
+  },
+  {
+    id: "parallel-tools",
+    readme: { label: /Parallel tool calls — independent read-only/, bold: /^(\d+)\/(\d+) batched, (\d+) batch\(es\)$/, n: /^(\d+) read-only calls$/ },
+    results: { label: /Parallel tool calls, independent read-only/, bold: /^(\d+)\/(\d+) batched, (\d+) batch\(es\)$/, n: /^(\d+) read-only calls$/ },
+    names: ["batched", "expected", "batches", "read-only calls (n)"],
+    measure: (m) => [m.features.parallel_tools_batched, m.features.parallel_tools_expected, m.features.parallel_tools_batches, m.features.parallel_tools_expected],
+  },
+  {
+    id: "token-telemetry",
+    readme: { label: /Token telemetry — provider-reported usage/, bold: /^(\d+)\/(\d+) fields captured$/, n: /^(\d+) usage fields$/ },
+    results: { label: /Token telemetry, provider-reported usage/, bold: /^(\d+)\/(\d+) fields captured$/, n: /^(\d+) usage fields$/ },
+    names: ["captured", "fields", "usage fields (n)"],
+    measure: (m) => [m.features.telemetry_captured, m.features.telemetry_fields, m.features.telemetry_fields],
+  },
+  {
+    id: "retry-backoff",
+    readme: { label: /Retry with backoff — transient failures recovered/, bold: /^(\d+)\/(\d+) scenarios recovered$/, n: /^(\d+) retry scenarios$/ },
+    results: { label: /Retry with backoff, transient failures recovered/, bold: /^(\d+)\/(\d+) scenarios recovered$/, n: /^(\d+) retry scenarios$/ },
+    names: ["recovered", "scenarios", "retry scenarios (n)"],
+    measure: (m) => [m.features.retry_passed, m.features.retry_scenarios, m.features.retry_scenarios],
+  },
+  {
+    id: "model-defaults",
+    readme: { label: /Model defaults — current catalogue/, bold: /^(\d+)\/(\d+) defaults current$/, n: /^(\d+) shipped defaults$/ },
+    results: { label: /Model defaults, current catalogue/, bold: /^(\d+)\/(\d+) defaults current$/, n: /^(\d+) shipped defaults$/ },
+    names: ["current", "total", "shipped defaults (n)"],
+    measure: (m) => [m.features.defaults_passed, m.features.defaults_total, m.features.defaults_total],
   },
 ];
 

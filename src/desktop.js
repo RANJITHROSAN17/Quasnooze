@@ -1,4 +1,4 @@
-/** Resident-desktop orchestration. No microphone or process starts on import. */
+
 import { formatActionPreview } from "./action-preview.js";
 import { personaCommand } from "./personas.js";
 import { randomUUID } from "node:crypto";
@@ -46,7 +46,7 @@ export function desktopIntent(input) {
     try {
       const url = new URL(candidate);
       if (url.protocol === "https:" && !url.username && !url.password && url.href.length <= 2000) return { kind: "native", action: "url", url: url.href };
-    } catch { /* not an explicit HTTPS URL */ }
+    } catch {  }
     return { kind: "unsupported-open" };
   }
   const reminder = /^remind me (.+?) to (.+)$/i.exec(text);
@@ -58,7 +58,7 @@ export function desktopIntent(input) {
   return { kind: "agent" };
 }
 
-/** Bounded name-only search; never follows symlinks or opens file contents. */
+
 export async function findDesktopFiles(query, { roots = config.workspaceRoots, limit = 2000, guard = resolveInWorkspace } = {}) {
   if (!query.trim() || query.length > 120 || /[\\/\x00-\x1f]/.test(query)) return "Use a short filename, not a path.";
   const matches = [];
@@ -78,7 +78,7 @@ export async function findDesktopFiles(query, { roots = config.workspaceRoots, l
         if (entry.isFile() && entry.name.toLowerCase().includes(query.toLowerCase())) matches.push(relative(current.root, path));
         if (entry.isDirectory() && current.depth < 4) queue.push({ ...current, path, depth: current.depth + 1 });
       }
-    } catch { /* unreadable/protected/disappearing directory: do not broaden scope */ }
+    } catch {  }
   }
   return `${matches.length ? matches.join("\n") : "No matching files in this bounded search."}\nSearched ${Math.min(visited, limit)} entries, up to 4 folder levels; hidden folders, symlinks and protected paths excluded. This is not a full-disk search.`;
 }
@@ -154,16 +154,7 @@ export class DesktopRuntime {
     this.bridge.send({ op: action });
     return this.snapshot();
   }
-  /**
-   * Apply a wake/STT/TTS provider selection through the native companion
-   * (issue #402). The selection is validated against the provider catalog,
-   * sent to the companion, and applied to the local registry ONLY when the
-   * companion confirms it. A companion refusal (engine not built into this
-   * host) leaves the registry untouched and surfaces a typed
-   * ENGINE_UNAVAILABLE error — selection never silently falls back to a
-   * different engine, and JS-side state never claims an engine the native
-   * host is not actually using.
-   */
+  
   async selectVoiceProviders(input) {
     let selection;
     try {
@@ -197,14 +188,7 @@ export class DesktopRuntime {
       throw Object.assign(new Error(detail), { status: code === "ENGINE_UNAVAILABLE" ? 422 : 503, code });
     }
   }
-  /**
-   * Voice preview / pronunciation test (#455): sends one bounded phrase to
-   * the companion as a `speaking` op, so it is synthesized by the *selected*
-   * TTS engine (System.Speech, Piper, Kokoro) through the same path as
-   * replies and clarifications. Fire-and-forget like other speaking sends;
-   * an unavailable engine surfaces on the companion (phase + error emit) and
-   * in JS via the error handler — never by quietly substituting another voice.
-   */
+  
   previewVoice(text) {
     const phrase = String(text || "").replace(/\s+/g, " ").trim().slice(0, 200);
     if (!phrase) throw Object.assign(new Error("Voice preview needs a phrase to speak."), { status: 400, code: "BAD_REQUEST" });
@@ -212,23 +196,12 @@ export class DesktopRuntime {
     this.bridge.send({ op: "speaking", text: phrase });
     return { ok: true, text: phrase, tts: this.voiceProviders.getActive().tts };
   }
-  /**
-   * Volume / media-transport request for the system_control tool. Parameters
-   * are an enum plus an optional integer — nothing here ever becomes a shell
-   * string. Resolves with the companion's JSON state reply ({level, muted,
-   * transport}); rejects with a typed error when no Windows host is attached,
-   * so callers can degrade with an actionable message instead of guessing.
-   */
+  
   async media(action, level) {
     if (!this.bridge) throw Object.assign(new Error("Windows companion is not running."), { status: 503 });
     return this.bridge.action({ action: "media", media: action, ...(level !== undefined ? { level } : {}) });
   }
-  /**
-   * Typed request/response to the companion's OS host with a timeout. A host
-   * that does not answer rejects with code UNREACHABLE — never a silent
-   * success. Resolves with the host's structured payload ({windows, title,
-   * process, handle, …} depending on the kind).
-   */
+  
   async os(kind, params = {}, { timeoutMs = 15_000, signal } = {}) {
     if (!this.bridge) throw Object.assign(new Error("Windows companion is not running."), { status: 503, code: "UNREACHABLE" });
     return this.bridge.os({ kind, ...params }, { timeoutMs, signal });
@@ -240,7 +213,7 @@ export class DesktopRuntime {
     // Handle/title come from the native dry run, never from model arguments.
     return this.os("type_text", { text, handle: target.handle, approvedTitle: target.title, approvedProcess: target.process }, { timeoutMs: 120_000, signal });
   }
-  /** Visible top-level windows as [{handle, title, process}], bounded fields. */
+  
   async listWindows() {
     const res = await this.os("list_windows");
     const windows = Array.isArray(res?.windows) ? res.windows : [];
@@ -249,23 +222,16 @@ export class DesktopRuntime {
       title: String(w?.title ?? "").slice(0, 200),
       process: String(w?.process ?? "").slice(0, 120),
       // Read-back state for verified window ops (#209); undefined on old
-      // hosts so verifiers report "unknown" instead of a false contradiction.
       focused: typeof w?.focused === "boolean" ? w.focused : undefined,
       minimized: typeof w?.minimized === "boolean" ? w.minimized : undefined,
     })).filter((w) => w.handle && (w.title || w.process));
   }
-  /**
-   * Bounded local UI Automation metadata. The native host never captures or
-   * returns pixels here; each element is joined to its owning visible window.
-   */
+  
   async describeScreen() {
     const res = await this.os("describe_screen", {}, { timeoutMs: 10_000 });
     return this.normalizeScreenReply(res, "uia");
   }
-  /**
-   * Fallback only after UI Automation found no match. Windows OCR runs locally
-   * on an in-memory foreground-window capture; no image bytes leave the host.
-   */
+  
   async ocrScreen() {
     const res = await this.os("ocr_screen", {}, { timeoutMs: 20_000 });
     return this.normalizeScreenReply(res, "ocr");
@@ -314,7 +280,7 @@ export class DesktopRuntime {
       windowsScanned: Number.isFinite(Number(res?.windows_scanned)) ? Number(res.windows_scanned) : windows.size,
     };
   }
-  /** Execute only the trusted native dry-run snapshot, never model coordinates. */
+  
   async clickElement(target, { signal } = {}) {
     const rectangle = target?.rectangle || {};
     const ocr = target?.source === "ocr";
@@ -343,19 +309,11 @@ export class DesktopRuntime {
     if (typeof text !== "string" || !text.trim() || text.length > 2000) throw Object.assign(new Error("Use a command of 1–2000 characters."), { status: 400 });
     if (this.busy) throw Object.assign(new Error("Finish or deny the current request first."), { status: 409 });
     // Interruption (issue #400, JS slice): a new request stops any reply the
-    // companion is still speaking instead of talking over it. The companion
-    // reports phase "speaking" while SpeakAsync is active; stop-voice also
-    // re-arms wake recognition there when appropriate. True full-duplex
-    // (listening while speaking, VAD/AEC) remains native-side work.
     if (this.bridge && this.state.phase === "speaking") {
       this.bridge.send({ op: "stop-voice" });
       this.update({ phase: "ready" });
     }
     // Issue #171: when this request is the companion's own last-heard speech,
-    // the recogniser's confidence travels with it — a number, or null when the
-    // host reported no score (unknown, never confident). A request that is not
-    // that speech (typed over HTTP, a stale `heard`) carries nothing, so the
-    // clarification question stays out of typed input.
     const heard = this.state.speech;
     const confidence = heard && typeof heard.text === "string" && heard.text.trim() &&
       heard.text.trim() === String(text).trim()
@@ -378,9 +336,6 @@ export class DesktopRuntime {
         }
         if (resolution.status === "unmatched" && resolution.reask) {
           // The reply tried to answer but did not settle it (contradictory,
-          // both numbers named, a rejected new number…). Re-ask the same
-          // question instead of executing a guess; the pending slot and its
-          // expiry stay in force.
           const pending = this.pendingClarification;
           this.update({ phase: "clarifying", text: pending.prompt });
           this.bridge?.send({ op: "speaking", text: pending.prompt });
@@ -388,8 +343,6 @@ export class DesktopRuntime {
         }
         if (resolution.status === "unmatched") {
           // Not an answer to the clarification: a new command supersedes it.
-          // Clear the slot so the stale question cannot hijack a later
-          // utterance; the new text is analyzed and run below as usual.
           this.pendingClarification = null;
         }
       }
@@ -441,8 +394,6 @@ export class DesktopRuntime {
             throw new Error("Desktop requests require loopback Ollama (or explicit mock demo mode). No remote model or cloud fallback is permitted.");
           }
           // Issue #173: hand the turn the five-stage clock — an all-null
-          // stages object plus the request's anchor, so the agent fills the
-          // mark it owns and the record carries every key.
           const result = await this.agent({ sessionId: SESSION, channel: "desktop", target: "resident", text, confidence, stages: normalizeStages({}), stageAnchor: started, onEvent: (event) => {
             if (epoch !== this.epoch) {
               if (event.type === "approval") answerApproval(event.id, false);

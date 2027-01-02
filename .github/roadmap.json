@@ -195,7 +195,7 @@
     },
     {
       "id": "pinch-009-npm-publish",
-      "title": "chore(cli): prepare @quasynvo/quasnooze package metadata without publishing or leaking local state",
+      "title": "chore(cli): prepare quasnooze package metadata without publishing or leaking local state",
       "status": "shipped",
       "difficulty": "medium",
       "labels": [
@@ -210,7 +210,7 @@
         "test/cli.test.js"
       ],
       "verify": "npm pack --dry-run && node --test test/cli.test.js",
-      "body": "## Context\n\nThe supported install path is the Git checkout. Prepared metadata now uses `@quasynvo/quasnooze`, the `quasnooze` CLI and a legacy `pinch` alias. Scope/package ownership and publication availability have not been verified. Do not publish as part of this preparation task or direct users to an unverified npm package.\n\n## What to change\n\n- `package.json`: configure `files` allowlist (`bin/`, `src/`, `public/`, `scripts/setup.js`, `scripts/braincheck.js`, `LICENSE`, `README.md`) and `publishConfig.access: public`.\n- `test/cli.test.js`: assert `npm pack --dry-run --json` never bundles `data/`, `test/`, `.github/`, or `.env` and stays under 1 MB.\n\n## Acceptance criteria\n\n- [ ] `npm pack --dry-run` tarball contains no `data/`, `test/`, or `.env`\n- [ ] Tarball size stays under 1 MB\n- [ ] `node --test test/cli.test.js` enforces the allowlist invariant\n\n## How to verify\n\n```bash\nnpm pack --dry-run\nnode --test test/cli.test.js\nnode scripts/audit.js\n```\n\n## Time estimate\n\n~2 hours.",
+      "body": "## Context\n\nThe supported install path is the Git checkout. Prepared metadata now uses `quasnooze`, the `quasnooze` CLI and a legacy `pinch` alias. Scope/package ownership and publication availability have not been verified. Do not publish as part of this preparation task or direct users to an unverified npm package.\n\n## What to change\n\n- `package.json`: configure `files` allowlist (`bin/`, `src/`, `public/`, `scripts/setup.js`, `scripts/braincheck.js`, `LICENSE`, `README.md`) and `publishConfig.access: public`.\n- `test/cli.test.js`: assert `npm pack --dry-run --json` never bundles `data/`, `test/`, `.github/`, or `.env` and stays under 1 MB.\n\n## Acceptance criteria\n\n- [ ] `npm pack --dry-run` tarball contains no `data/`, `test/`, or `.env`\n- [ ] Tarball size stays under 1 MB\n- [ ] `node --test test/cli.test.js` enforces the allowlist invariant\n\n## How to verify\n\n```bash\nnpm pack --dry-run\nnode --test test/cli.test.js\nnode scripts/audit.js\n```\n\n## Time estimate\n\n~2 hours.",
       "issue": 62,
       "shipped_at": "2026-11-02"
     },

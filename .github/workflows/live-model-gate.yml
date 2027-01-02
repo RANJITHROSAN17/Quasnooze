@@ -1,0 +1,61 @@
+name: Live-Model Regression Gate
+
+# Runs the live-model regression gate against real providers. Unlike the
+# offline eval gate (ci.yml), this needs API keys — so it runs on a schedule
+# and on manual dispatch, reading secrets from the environment. Providers
+# without a key in secrets are skipped, never failed.
+#
+# The gate sends a focused 8-scenario regression suite through each
+# configured provider (ollama, openai, anthropic, gemini): greeting, math,
+# tool calling, reasoning, extraction, refusal, multi-step math, and a
+# second tool call. If a model that used to answer correctly stops doing
+# so, the gate fails.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  live-model-gate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each provider gets its own job so one provider being down or
+        # missing a key does not mask another's regression.
+        provider: [ollama, openai, anthropic, gemini]
+    env:
+      LLM_PROVIDER: ${{ matrix.provider }}
+      # Cloud providers need their key; ollama is loopback.
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run live-model regression gate
+        run: node scripts/evaluate-live-models.js --provider ${{ matrix.provider }} --json | tee /tmp/live-gate.json
+
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@017f2491e25e98d9a78e5f24de95199d8c8eb756 # v4
+        with:
+          name: live-gate-${{ matrix.provider }}
+          path: /tmp/live-gate.json
+          if-no-files-found: ignore

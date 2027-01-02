@@ -24,7 +24,7 @@ CONTRADICTED, or UNVERIFIED when no trustworthy read-back exists.
 I turned the verifier's fault-injection cases into a small game — the AI Trust
 Challenge. You see the agent's claim plus the independent evidence and call
 the verdict; the real engine grades you in-browser. No install or account:
-https://quasynvo.github.io/Quasnooze/challenge/
+https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 The UNVERIFIED cases are the ones that trip people up (adapter died → no
 proof → "done" isn't earned). Curious how you'd define read-back for the tools
@@ -46,7 +46,7 @@ work as done before it's actually done. Quasnooze, my local-first AI assistant,
 fights this by reading every action result back independently and only letting
 replies say "done" when the evidence agrees.
 
-The AI Trust Challenge (https://quasynvo.github.io/Quasnooze/challenge/) is
+The AI Trust Challenge (https://ranjithrosan17.github.io/Quasnooze/challenge/) is
 that verifier as a game: judge simulated claims against read-back evidence,
 graded live by the shipped engine. The scenario pool is the project's own
 fault-injection suite — and it's open data. If you can break the verifier with
@@ -74,7 +74,7 @@ independent evidence ("ENOENT — file missing"), you call VERIFIED /
 CONTRADICTED / UNVERIFIED. The real engine grades you; decks have no stored
 answers.
 
-Takes a minute, no sign-up: https://quasynvo.github.io/Quasnooze/challenge/
+Takes a minute, no sign-up: https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 Scored 4/5 on my first run, which was humbling. What did you score?
 
@@ -98,7 +98,7 @@ interactive test where you judge simulated agent claims against the evidence
 and the real verification engine grades you. No install, no account.
 
 It takes a minute, and the UNVERIFIED rounds are sneakily hard:
-https://quasynvo.github.io/Quasnooze/challenge/
+https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 If you're building with AI agents, I'd love to hear which failure modes you'd
 add. And if it resonates, a GitHub star genuinely helps other developers find
@@ -114,7 +114,7 @@ How do you know it's true?
 
 I built a short challenge around the verification engine in my local-first assistant: judge the claim against independent evidence, and the real engine tells you if you were right. 🧵
 
-https://quasynvo.github.io/Quasnooze/challenge/
+https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 **2/** The setup: an agent claims "Created report.txt". The independent read-back says: ENOENT — file missing on disk.
 
@@ -136,7 +136,7 @@ Fail closed is a design choice. Maybe the most important one in agent UX right n
 
 The deck stores no answers. Verdicts are computed live by the shipped engine.
 
-**6/** Take the challenge (no install, no account): https://quasynvo.github.io/Quasnooze/challenge/
+**6/** Take the challenge (no install, no account): https://ranjithrosan17.github.io/Quasnooze/challenge/
 
 Then tell me your score — and which failure mode your own agent needs next. 👇
 
@@ -166,7 +166,7 @@ The assistant itself runs locally with Ollama (voice control, desktop automation
 
 Your AI said "Done." Can it prove it?
 
-Today we're launching the [AI Trust Challenge](https://quasynvo.github.io/Quasnooze/challenge/) — a short interactive test built on Quasnooze's verification engine. Judge simulated agent actions against independent read-back evidence; the real engine grades every verdict live in your browser.
+Today we're launching the [AI Trust Challenge](https://ranjithrosan17.github.io/Quasnooze/challenge/) — a short interactive test built on Quasnooze's verification engine. Judge simulated agent actions against independent read-back evidence; the real engine grades every verdict live in your browser.
 
 - ⚡ Quick Challenge: 5 scenarios
 - 🔬 Full Challenge: 12 scenarios, trickier evidence

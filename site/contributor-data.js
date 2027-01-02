@@ -6,7 +6,7 @@
  * or for an authenticated workflow.
  */
 
-export const CONTRIBUTOR_REPO = "Quasynvo/Quasnooze";
+export const CONTRIBUTOR_REPO = "RANJITHROSAN17/Quasnooze";
 export const CONTRIBUTOR_API = `https://api.github.com/repos/${CONTRIBUTOR_REPO}`;
 
 const LOGIN_PATTERN = /^[A-Za-z0-9-]{1,39}$/;

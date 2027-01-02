@@ -1,4 +1,4 @@
-# `@quasynvo/quasnooze-verify`
+# `quasnooze-verify`
 
 Portable, zero-dependency read-back verification SDK core from [Quasnooze](https://github.com/Quasynvo/Quasnooze).
 Runs identically in Node.js (>=22), browsers, and edge runtimes with zero host imports.
@@ -6,7 +6,7 @@ Runs identically in Node.js (>=22), browsers, and edge runtimes with zero host i
 ## Minimal Usage
 
 ```js
-import { verifyWithAdapter, evaluateWriteReadBack, runVerificationSuite } from "@quasynvo/quasnooze-verify";
+import { verifyWithAdapter, evaluateWriteReadBack, runVerificationSuite } from "quasnooze-verify";
 
 const verdict = await verifyWithAdapter({
   action: "write_file",
