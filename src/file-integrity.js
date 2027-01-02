@@ -24,7 +24,6 @@ import {
   writeFileSync, unlinkSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { sha256Hex } from "./os-vocabulary.js";
 import { diffLines, summarizeDiff, detectEncoding, renderUnifiedDiff } from "./file-diff.js";
 
 export const FILE_OUTCOMES = Object.freeze({
