@@ -36,7 +36,7 @@ process.env.LLM_PROVIDER = "mock";
 
 const { verifyAction, VERIFIED, CONTRADICTED, UNVERIFIED } = await import(`${root}/src/verify.js`);
 const { saveTask, remember, addReminder, saveWorkflowsState } = await import(`${root}/src/store.js`);
-const { writeAndVerify } = await import(`${root}/src/file-integrity.js`);
+await import(`${root}/src/file-integrity.js`);
 
 const write = (name, content) => writeFileSync(join(workspace, name), content, "utf8");
 
