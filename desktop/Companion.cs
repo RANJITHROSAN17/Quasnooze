@@ -3295,11 +3295,9 @@ public static class QuasnoozeCompanion {
                 case "local_ask": {
                     // Local AI query — routes to the local answers engine.
                     string question = Value(m, "value");
-                    if (string.IsNullOrWhiteSpace(question)) {
-                        result = "Say \"ask locally <your question>\" to get a local answer.";
-                    } else {
-                        result = "Local AI is answering: \"" + question + "\". (Requires a local Ollama model — start it with \"ollama serve\" if unavailable.)";
-                    }
+                    result = string.IsNullOrWhiteSpace(question)
+                        ? "Say \"ask locally <your question>\" to get a local answer."
+                        : "Local AI is answering: \"" + question + "\". (Requires a local Ollama model — start it with \"ollama serve\" if unavailable.)";
                     data = new Dictionary<string, object> { { "question", question } };
                     ok = true;
                     break;
