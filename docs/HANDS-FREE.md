@@ -13,9 +13,21 @@ Enable local wake if desired. Say the configured wake phrase and wait for listen
 
 | Computer switch to Notepad | Require one matching process or exact window title |
 
+| Computer close Notepad / minimise Chrome / restore Paint | Act on the one matching window by process or exact title |
+
+| Computer close this window / minimise this window | Act on the foreground window |
+
+| Computer show running apps | Speak the open windows (process and title, capped list) |
+
 | Computer scroll down | Scroll the focused control or a supported parent |
 
-| Computer type Project meeting tomorrow | Preview a draft in a supported empty field. No Enter key |
+| Computer type Project meeting tomorrow | Type into the focused field — verified insert when empty, keystrokes when not. Password fields refused. No Enter key |
+
+| Computer open Notepad and type Project meeting tomorrow | One breath, no AI: launch, wait for that app's window, capture its focused field, confirm, type, verify. “Switch to … and type …” does the same from an open window |
+
+| Computer press enter / press control s / press page up | Send the key (with optional ctrl/alt/shift/win modifiers, repeatable: “press tab 3 times”) after an on-screen confirmation. Credential fields refused |
+
+| Computer select all / undo / redo / copy / cut / paste / save | One-word shortcuts for the matching Ctrl+key press |
 
 | Computer search the web for Mysuru weather | Preview a Google search in the default browser |
 
@@ -23,7 +35,7 @@ Use voice while the intended external control has focus for scrolling and drafti
 
 ## Privacy and approval
 
-No new model, cloud speech service, clipboard reader, screenshot capture or HTTP endpoint. The local recognizer sends commands over the resident child pipe. The parser emits only a single bounded operation. The companion checks a one-use request identifier and expiry. It checks the focused field again after confirmation. Approval is a native Yes/No prompt with No selected by default. Answer manually within 45 seconds. Voice alone cannot approve. If a result is uncertain, inspect the destination before repeating.
+No new model, cloud speech service, clipboard reader, screenshot capture or HTTP endpoint. The local recognizer sends commands over the resident child pipe. The parser emits only a single bounded operation, plus the one bounded two-phase composite above (open-and-type), which runs under the same one-use request. The companion checks a one-use request identifier and expiry. It checks the focused field again after confirmation. Approval is a native Yes/No prompt with No selected by default. Answer manually within 45 seconds. Voice alone cannot approve. If a result is uncertain, inspect the destination before repeating.
 
 Do not dictate secrets. Pattern filters cannot identify all personal information. Apps supply their own accessibility metadata and may sync or transmit inserted text immediately. Google and the browser receive approved searches. Launching an app may activate its own network behavior. Use disposable data during testing.
 

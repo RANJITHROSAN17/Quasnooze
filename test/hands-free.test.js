@@ -26,19 +26,68 @@ async function loadBridge(t) {
 test("single, bounded native commands", () => {
   for (const [text, action, value] of [
     ["Open Paint.", "launch", "Paint"], ["switch to Microsoft Edge", "focus", "Microsoft Edge"],
-    ["please scroll Down", "scroll", "down"], ["type Hello!", "draft", "Hello!"],
+    ["please scroll Down", "scroll", "down"], ["type Hello!", "type", "Hello!"],
     ["search the web for C# examples", "search", "C# examples"],
     ["start Notepad", "launch", "Notepad"],
     ["open Google", "open_url", "https://www.google.com/"],
     ["open Google and search for cats", "search", "cats"],
     ["search for cats on Google", "search", "cats"],
-    ["type rock and roll music", "draft", "rock and roll music"],
+    ["type rock and roll music", "type", "rock and roll music"],
   ]) assert.deepEqual(parse(text), { action, value });
 });
 test("compounds and task verbs escalate to the agent lane verbatim", () => {
-  assert.deepEqual(parse("open Notepad and type hello there"), { action: "agent", value: "open Notepad and type hello there" });
   assert.deepEqual(parse("type hello and save it"), { action: "agent", value: "type hello and save it" });
   assert.deepEqual(parse("write a poem about cats"), { action: "agent", value: "write a poem about cats" });
+});
+test("open/switch app and type is one native no-AI composite", () => {
+  assert.deepEqual(parse("open Notepad and type hello there"), { action: "launch_type", value: "Notepad\nhello there" });
+  assert.deepEqual(parse("launch Paint and then dictate Dear diary"), { action: "launch_type", value: "Paint\nDear diary" });
+  assert.deepEqual(parse("switch to Notepad and type hello"), { action: "focus_type", value: "Notepad\nhello" });
+  assert.deepEqual(parse("focus File Explorer and type report"), { action: "focus_type", value: "File Explorer\nreport" });
+});
+test("window verbs and running-apps listing parse deterministically", () => {
+  assert.deepEqual(parse("close Notepad"), { action: "close_app", value: "Notepad" });
+  assert.deepEqual(parse("minimize Chrome"), { action: "minimise_app", value: "Chrome" });
+  assert.deepEqual(parse("restore Paint"), { action: "restore_app", value: "Paint" });
+  assert.deepEqual(parse("close this window"), { action: "close_this_window", value: "this" });
+  assert.deepEqual(parse("minimise this window"), { action: "minimise_this_window", value: "this" });
+  assert.deepEqual(parse("show running apps"), { action: "list_windows", value: "" });
+  assert.deepEqual(parse("what is open"), { action: "list_windows", value: "" });
+});
+test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
+  assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
+  assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });
+  assert.deepEqual(parse("press Ctrl+Shift+S"), { action: "key", value: "ctrl+shift+s" });
+  assert.deepEqual(parse("press page up"), { action: "key", value: "pageup" });
+  assert.deepEqual(parse("press F5"), { action: "key", value: "f5" });
+  assert.deepEqual(parse("press tab 3 times"), { action: "key", value: "tab*3" });
+  assert.deepEqual(parse("press return"), { action: "key", value: "enter" });
+  assert.deepEqual(parse("select all"), { action: "key", value: "ctrl+a" });
+  assert.deepEqual(parse("undo"), { action: "key", value: "ctrl+z" });
+  assert.deepEqual(parse("save"), { action: "key", value: "ctrl+s" });
+  assert.ok(parse("press the shiny button").reason);
+  assert.ok(parse("press ctrl alt shift win meta s").reason);
+  assert.ok(parse("press enter 99 times").reason);
+});
+test("window verbs resolve one handle and refuse ambiguity without acting", async () => {
+  const windows = [
+    { handle: "101", title: "notes.txt - Notepad", process: "notepad", focused: true },
+    { handle: "102", title: "GitHub - Chrome", process: "chrome", focused: false },
+    { handle: "103", title: "notes.txt - Notepad", process: "notepad", focused: false },
+  ];
+  const calls = [];
+  const bridge = { async os(payload) { calls.push(payload); return payload.kind === "list_windows" ? { text: "3 visible window(s).", windows, count: 3 } : { text: "Closed." }; } };
+  assert.equal(await handle({ text: "close this window", nonce: "0".repeat(32) }, bridge), "Closed.");
+  assert.deepEqual(calls.map((c) => c.kind), ["list_windows", "close_window"]);
+  assert.equal(calls[1].handle, "101");
+  calls.length = 0;
+  assert.match(await handle({ text: "close Notepad", nonce: "0".repeat(32) }, bridge), /Several windows match/);
+  assert.deepEqual(calls.map((c) => c.kind), ["list_windows"]);
+  calls.length = 0;
+  assert.equal(await handle({ text: "minimise Chrome", nonce: "0".repeat(32) }, bridge), "Closed.");
+  assert.equal(calls[1].kind, "minimise_window");
+  assert.equal(calls[1].handle, "102");
+  assert.match(await handle({ text: "show running apps", nonce: "0".repeat(32) }, bridge), /Open windows: notepad — notes\.txt/);
 });
 test("agentTaskUtterance mirrors the escalation for the Q&A lane", () => {
   assert.equal(agentTaskUtterance("open Notepad and type hello"), "open Notepad and type hello");
@@ -108,22 +157,30 @@ test("voice compounds and task asks escalate to the agent runtime", async (t) =>
   try {
     emit({ type: "ready" });
     assert.equal(sent.shift().op, "init");
-    // Compound on the computer lane: no native os op, agent runtime engaged.
+    // The native open-and-type composite runs on the computer lane itself:
+    // one local_command to the host, the agent runtime stays out of it.
     const nonce1 = "a".repeat(32);
     emit({ type: "computer", nonce: nonce1, text: "open Notepad and type hello there" });
     await tick();
-    assert.deepEqual(requests, ["open Notepad and type hello there"]);
-    assert.deepEqual(sent.splice(0), [{ op: "computer_reply", nonce: nonce1, text: "On it in the command deck. Approve each step there." }]);
+    assert.deepEqual(requests, []);
+    const compositeOp = sent.shift();
+    assert.equal(compositeOp.op, "os");
+    assert.equal(compositeOp.kind, "local_command");
+    assert.equal(compositeOp.action, "launch_type");
+    assert.equal(compositeOp.value, "Notepad\nhello there");
+    emit({ type: "result", id: compositeOp.id, ok: true, text: "Opened Notepad. Text inserted.", data: null });
+    await tick();
+    assert.deepEqual(sent.splice(0), [{ op: "computer_reply", nonce: nonce1, text: "Opened Notepad. Text inserted." }]);
     // Task ask on the Q&A lane: agent engaged, acknowledgement via answer_local.
     const nonce2 = "b".repeat(32);
     emit({ type: "ask_local", nonce: nonce2, text: "write a haiku about rain", model: "Auto" });
     await tick();
-    assert.deepEqual(requests, ["open Notepad and type hello there", "write a haiku about rain"]);
+    assert.deepEqual(requests, ["write a haiku about rain"]);
     assert.deepEqual(sent.splice(0), [{ op: "answer_local", nonce: nonce2, text: "On it in the command deck. Approve each step there." }]);
     // A plain question never engages the agent.
     emit({ type: "ask_local", nonce: "c".repeat(32), text: "what is today's date", model: "Auto" });
     await tick(); await tick();
-    assert.equal(requests.length, 2);
+    assert.equal(requests.length, 1);
   } finally { host.stop(); child.emit("exit"); }
 });
 

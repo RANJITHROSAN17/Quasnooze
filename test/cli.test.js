@@ -128,7 +128,12 @@ function checkPackage(pack) {
   // including upstream growth since). The budget rises to
   // 1 MiB + 184 KiB (1,236,992 bytes) with that measurement recorded here;
   // beyond this, trim.
-  assert.ok(pack.size > 0 && pack.size < 1_236_992, `tarball is ${pack.size} bytes`);
+  // No-AI computer lane expansion (hands-free open-and-type composite,
+  // window verbs, key actions in Companion.cs): measured 1,238,733 bytes
+  // packed (delta +4,882 compressed). The budget rises to
+  // 1 MiB + 188 KiB (1,240,576 bytes) with that measurement recorded here;
+  // beyond this, trim.
+  assert.ok(pack.size > 0 && pack.size < 1_240_576, `tarball is ${pack.size} bytes`);
   const paths = pack.files.map(file => file.path);
   for (const path of paths) {
     assert.ok(!/(^|\/)(data|test|\.github)(\/|$)/.test(path), `local/development state bundled: ${path}`);

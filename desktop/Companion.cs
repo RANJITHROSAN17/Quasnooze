@@ -2343,7 +2343,7 @@ public static class QuasnoozeCompanion {
         ComputerTarget = QuasnoozeWindows.User32.GetForegroundWindow();
         ComputerField = null;
         string command = input.Trim().Substring(prefix.Length);
-        if (Regex.IsMatch(command, @"^(?:please\s+)?(?:type|dictate|scroll)\b", RegexOptions.IgnoreCase)) {
+        if (Regex.IsMatch(command, @"^(?:please\s+)?(?:type|dictate|scroll|press)\b", RegexOptions.IgnoreCase)) {
             try { ComputerField = AutomationElement.FocusedElement; }
             catch (ElementNotAvailableException) { }
             catch (InvalidOperationException) { }
@@ -2370,7 +2370,8 @@ public static class QuasnoozeCompanion {
         string nonce = Value(m, "nonce"), action = Value(m, "action"), value = Value(m, "value");
         Func<bool> current = () => nonce.Length == 32 && nonce == ComputerNonce && !Quitting &&
             Working && Connected && Approval.Length == 0 && !expired();
-        if (!current() || ComputerUsed || value.Length == 0 || value.Length > 320 || value.Any(Char.IsControl))
+        if (!current() || ComputerUsed || value.Length == 0 || value.Length > 320 ||
+            value.Any(c => Char.IsControl(c) && (action == "launch_type" || action == "focus_type" ? c != '\n' : true)))
             throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
         ComputerUsed = true;
         if (action == "launch") {
@@ -2408,6 +2409,30 @@ public static class QuasnoozeCompanion {
             Process.Start(new ProcessStartInfo("https://www.google.com/search?q=" + Uri.EscapeDataString(value)) { UseShellExecute = true });
             return "Sent the approved search to your browser.";
         }
+        if (action == "launch_type" || action == "focus_type") {
+            int nl = value.IndexOf('\n');
+            if (nl < 1 || value.IndexOf('\n', nl + 1) >= 0 ||
+                action == "launch_type" && !QuasnoozeWindows.ValidAppKey(value.Substring(0, nl)))
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            string appName = value.Substring(0, nl), text = value.Substring(nl + 1);
+            if (text.Length == 0) throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            IntPtr compositeTarget;
+            if (action == "launch_type") {
+                var launched = QuasnoozeWindows.LaunchApp(appName);
+                compositeTarget = WaitForWindowByPid(Convert.ToDouble(launched["pid"]), current);
+                if (compositeTarget == IntPtr.Zero)
+                    throw new QuasnoozeWindows.OsFailure("NO_TARGET", "\"" + appName + "\" was started, but no window became active. Focus its window and say \"type\" again.");
+            } else {
+                compositeTarget = FocusWindowByName(appName, current);
+                if (compositeTarget == IntPtr.Zero)
+                    throw new QuasnoozeWindows.OsFailure("NO_TARGET", "The matching window could not be focused. Nothing was typed.");
+            }
+            var compositeField = FocusedFieldIn(compositeTarget, current);
+            if (compositeField == null)
+                throw new QuasnoozeWindows.OsFailure("FIELD", "Focus a text box in the opened app, then say \"type\" again.");
+            string typedNote = TypeIntoField(compositeField, compositeTarget, text, current, m, true);
+            return (action == "launch_type" ? "Opened \"" + appName + "\". " : "Switched windows. ") + typedNote;
+        }
         var field = ComputerField;
         IntPtr target = ComputerTarget;
         if (!SameField(field, target)) throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a supported field.");
@@ -2429,6 +2454,35 @@ public static class QuasnoozeCompanion {
                 node = TreeWalker.ControlViewWalker.GetParent(node);
             }
             throw new QuasnoozeWindows.OsFailure("NO_TARGET", "No supported scroll area.");
+        }
+        if (action == "type") return TypeIntoField(field, target, value, current, m, true);
+        if (action == "key") {
+            uint[] mods; uint vk; int presses;
+            if (!ParseKeySpec(value, out mods, out vk, out presses))
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (field == null || !SameField(field, target))
+                throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a window first.");
+            QuasnoozeTyping.RefuseCredentialField();
+            string keyProcess = Convert.ToString(QuasnoozeWindows.Info(target)["process"]);
+            if (!Confirm("Send " + value + " to " + keyProcess + "?\nThe focused app will receive these keystrokes now."))
+                throw new QuasnoozeWindows.OsFailure("DENIED", "Key press declined.");
+            if (current() && QuasnoozeWindows.User32.GetForegroundWindow() == OwnWindowHandle() &&
+                QuasnoozeWindows.User32.IsWindow(target) &&
+                Convert.ToInt32(QuasnoozeWindows.Info(target)["pid"]) == field.Current.ProcessId)
+                QuasnoozeWindows.User32.SetForegroundWindow(target);
+            int sentKeys = 0;
+            for (int i = 0; i < presses; i++) {
+                if (!current() || !SameField(field, target)) break;
+                foreach (uint mod in mods) QuasnoozeTyping.KeyDown(mod);
+                QuasnoozeTyping.TapKey(vk);
+                for (int j = mods.Length - 1; j >= 0; j--) QuasnoozeTyping.KeyUp(mods[j]);
+                sentKeys++;
+                if (i < presses - 1) Thread.Sleep(60);
+            }
+            if (sentKeys == 0) throw new QuasnoozeWindows.OsFailure("CHANGED", "Target changed or the command expired. Nothing was sent.");
+            return sentKeys == presses
+                ? "Sent " + value + " to " + keyProcess + "."
+                : "Sent " + sentKeys + " of " + presses + " key presses to " + keyProcess + "; the target changed, so no further keys were sent.";
         }
         if (action != "draft" || field.Current.ControlType != ControlType.Edit ||
             !field.TryGetCurrentPattern(ValuePattern.Pattern, out raw))
@@ -2453,6 +2507,151 @@ public static class QuasnoozeCompanion {
         edit.SetValue(value);
         return edit.Current.Value == value ? "Text inserted. No Enter key sent." : "Check the field. Insertion was not verified.";
     }
+    // Voice-lane typing into a captured field: an empty ValuePattern field
+    // takes the verified SetValue path (the draft action's own path, mutatis
+    // mutandis); any other editable field receives keystrokes through the
+    // same engine the approved agent lane uses. Credential fields are
+    // refused before anything is sent, the exact text is confirmed on
+    // screen, and target drift aborts before and during typing.
+    static string TypeIntoField(AutomationElement field, IntPtr target, string value, Func<bool> current, Dictionary<string, object> m, bool allowNonEmpty) {
+        if (field == null || target == IntPtr.Zero) throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a text box first.");
+        object raw;
+        var info = QuasnoozeWindows.Info(target);
+        string process = Convert.ToString(info["process"]);
+        string title = Convert.ToString(info["title"]);
+        bool password = Object.Equals(field.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true), true);
+        if (field.Current.ControlType != ControlType.Edit || !field.Current.IsEnabled || password ||
+            Regex.IsMatch(field.Current.Name ?? "", @"password|passcode|pin\b|secret|token|verification|login|payment|credit card|otp", RegexOptions.IgnoreCase))
+            throw new QuasnoozeWindows.OsFailure("FIELD", "Unsupported text field.");
+        bool emptyValueField = field.TryGetCurrentPattern(ValuePattern.Pattern, out raw) &&
+            !((ValuePattern)raw).Current.IsReadOnly && ((ValuePattern)raw).Current.Value == "";
+        if (!emptyValueField && !allowNonEmpty) throw new QuasnoozeWindows.OsFailure("FIELD", "Use an empty editable field.");
+        if (!Confirm(emptyValueField
+            ? "Insert into the empty field in " + process + "?\nThe app or site may receive text immediately. No Enter key will be sent.\n\n" + value
+            : "Type into " + process + "?\nKeystrokes will go to the focused field exactly as written. No Enter key will be sent.\n\n" + value))
+            throw new QuasnoozeWindows.OsFailure("DENIED", "Typing declined.");
+        if (current() && QuasnoozeWindows.User32.GetForegroundWindow() == OwnWindowHandle() &&
+            QuasnoozeWindows.User32.IsWindow(target) &&
+            Convert.ToInt32(QuasnoozeWindows.Info(target)["pid"]) == field.Current.ProcessId)
+            QuasnoozeWindows.User32.SetForegroundWindow(target);
+        if (!current() || !SameField(field, target))
+            throw new QuasnoozeWindows.OsFailure("CHANGED", "Field changed.");
+        if (emptyValueField) {
+            var edit = (ValuePattern)raw;
+            if (edit.Current.Value != "") throw new QuasnoozeWindows.OsFailure("CHANGED", "Field changed.");
+            edit.SetValue(value);
+            return edit.Current.Value == value ? "Text inserted. No Enter key sent." : "Check the field. Insertion was not verified.";
+        }
+        var typed = QuasnoozeTyping.Type(Value(m, "id"), value,
+            target.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture), title, process);
+        string code = Convert.ToString(typed["code"]);
+        if (code.Length == 0) return "Typed " + typed["sent"] + " characters into \"" + title + "\" (" + process + ").";
+        throw new QuasnoozeWindows.OsFailure(code, Convert.ToString(typed["detail"]) + " Sent " + typed["sent"] + " of " + typed["keystrokes"] + " characters; no further characters will be sent.");
+    }
+
+    static IntPtr WaitForWindowByPid(double pid, Func<bool> current) {
+        IntPtr own = OwnWindowHandle();
+        for (int i = 0; i < 26 && current(); i++) {
+            Thread.Sleep(150);
+            IntPtr fg = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == own) continue;
+            try {
+                if (Convert.ToDouble(QuasnoozeWindows.Info(fg)["pid"]) == pid) return fg;
+            } catch (Exception) { }
+        }
+        return IntPtr.Zero;
+    }
+
+    static AutomationElement FocusedFieldIn(IntPtr target, Func<bool> current) {
+        int pid = Convert.ToInt32(QuasnoozeWindows.Info(target)["pid"]);
+        for (int i = 0; i < 12 && current(); i++) {
+            try {
+                var focused = AutomationElement.FocusedElement;
+                if (focused != null && focused.Current.ProcessId == pid && focused.Current.HasKeyboardFocus) return focused;
+            } catch (ElementNotAvailableException) { } catch (InvalidOperationException) { } catch (COMException) { }
+            if (i < 11) Thread.Sleep(150);
+        }
+        return null;
+    }
+
+    // Mirrors the native focus action's matching exactly (process alias map,
+    // then exact title), so "switch to X and type" and "switch to X" agree.
+    static IntPtr FocusWindowByName(string value, Func<bool> current) {
+        string app = value.ToLowerInvariant();
+        if (app == "file explorer") app = "explorer";
+        if (app == "edge" || app == "microsoft edge") app = "msedge";
+        if (app == "google chrome") app = "chrome";
+        if (app == "paint") app = "mspaint";
+        var matches = QuasnoozeWindows.List().Where(w =>
+            String.Equals(Convert.ToString(w["process"]), app, StringComparison.OrdinalIgnoreCase) ||
+            String.Equals(Convert.ToString(w["title"]), value, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count != 1) throw new QuasnoozeWindows.OsFailure(matches.Count > 1 ? "AMBIGUOUS" : "NO_TARGET", "Select one window.");
+        if (!current()) throw new QuasnoozeWindows.OsFailure("CHANGED", "Command expired.");
+        string handle = Convert.ToString(matches[0]["handle"]);
+        QuasnoozeWindows.Focus(handle);
+        IntPtr h = new IntPtr(Int64.Parse(handle, System.Globalization.CultureInfo.InvariantCulture));
+        for (int i = 0; i < 14 && current() && QuasnoozeWindows.User32.GetForegroundWindow() != h; i++) Thread.Sleep(120);
+        return QuasnoozeWindows.User32.GetForegroundWindow() == h ? h : IntPtr.Zero;
+    }
+
+    // Canonical keyspec from the JS router ("ctrl+s", "enter", "tab*3"):
+    // modifiers first, one key last, both re-validated here token by token.
+    static bool ParseKeySpec(string value, out uint[] mods, out uint vk, out int presses) {
+        mods = new uint[0]; vk = 0; presses = 1;
+        string spec = value ?? "";
+        int star = spec.IndexOf('*');
+        if (star > 0) {
+            int count;
+            if (!Int32.TryParse(spec.Substring(star + 1), out count) || count < 1 || count > 10) return false;
+            presses = count;
+            spec = spec.Substring(0, star);
+        }
+        string[] parts = spec.Split('+');
+        if (parts.Length < 1 || parts.Length > 5) return false;
+        var modList = new List<uint>();
+        for (int i = 0; i < parts.Length - 1; i++) {
+            uint mod;
+            switch (parts[i]) {
+                case "ctrl": mod = 0xA2; break;
+                case "alt": mod = 0xA4; break;
+                case "shift": mod = 0xA1; break;
+                case "win": mod = 0x5B; break;
+                default: return false;
+            }
+            if (modList.Contains(mod)) return false;
+            modList.Add(mod);
+        }
+        mods = modList.ToArray();
+        string key = parts[parts.Length - 1];
+        switch (key) {
+            case "enter": vk = 0x0D; return true;
+            case "escape": vk = 0x1B; return true;
+            case "tab": vk = 0x09; return true;
+            case "space": vk = 0x20; return true;
+            case "backspace": vk = 0x08; return true;
+            case "delete": vk = 0x2E; return true;
+            case "up": vk = 0x26; return true;
+            case "down": vk = 0x28; return true;
+            case "left": vk = 0x25; return true;
+            case "right": vk = 0x27; return true;
+            case "home": vk = 0x24; return true;
+            case "end": vk = 0x23; return true;
+            case "pageup": vk = 0x21; return true;
+            case "pagedown": vk = 0x22; return true;
+            case "insert": vk = 0x2D; return true;
+        }
+        if (key.Length == 1) {
+            char c = Char.ToUpperInvariant(key[0]);
+            if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) { vk = c; return true; }
+            return false;
+        }
+        if (key.Length >= 2 && key[0] == 'f') {
+            int n;
+            if (Int32.TryParse(key.Substring(1), out n) && n >= 1 && n <= 12) { vk = (uint)(0x70 + (n - 1)); return true; }
+        }
+        return false;
+    }
+
     // Typed OS requests from the Node side: {op:"os", id, kind, ..., deadline}.
     // Every reply carries {ok, text, code, data}; a host that cannot answer is
     // surfaced by the Node side as UNREACHABLE, never as a silent success.
