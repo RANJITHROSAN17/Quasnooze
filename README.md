@@ -281,7 +281,7 @@ You do not need to star the repository or follow anyone to contribute.
   <a href="https://github.com/RANJITHROSAN17/Quasnooze/graphs/contributors"><img alt="25 PR authors" src="https://contrib.rocks/image?repo=RANJITHROSAN17/Quasnooze&max=240&columns=18" /></a>
 </p>
 
-<p align="center"><sub><a href="https://github.com/RANJITHROSAN17/Quasnooze/graphs/contributors">25 PR authors · 356 pull requests opened</a></sub></p>
+<p align="center"><sub><a href="https://github.com/RANJITHROSAN17/Quasnooze/graphs/contributors">25 PR authors · 372 pull requests opened</a></sub></p>
 <!-- contributors:end -->
 
 ## Community
