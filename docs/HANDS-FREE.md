@@ -13,17 +13,43 @@ Enable local wake if desired. Say the configured wake phrase and wait for listen
 
 | Computer switch to Notepad | Require one matching process or exact window title |
 
-| Computer scroll down | Scroll the focused control or a supported parent |
+| Computer close Notepad / minimise Chrome / restore Paint | Act on the one matching window by process or exact title |
 
-| Computer type Project meeting tomorrow | Preview a draft in a supported empty field. No Enter key |
+| Computer close this window / minimise this window | Act on the foreground window |
+
+| Computer show running apps | Speak the open windows (process and title, capped list) |
+
+| Computer scroll down / scroll down 3 times | Scroll the focused control or a supported parent, repeated a bounded number of times with verification after |
+
+| Computer type Project meeting tomorrow | Type into the focused field — verified insert when empty, keystrokes when not. Password fields refused. No Enter key |
+
+| Computer open Notepad and type Project meeting tomorrow | One breath, no AI: launch, wait for that app's window, capture its focused field, confirm, type, verify. “Switch to … and type …” does the same from an open window |
+
+| Computer press enter / press control s / press page up | Send the key (with optional ctrl/alt/shift/win modifiers, repeatable: “press tab 3 times”) after an on-screen confirmation. Credential fields refused |
+
+| Computer select all / undo / redo / copy / cut / paste / save | One-word shortcuts for the matching Ctrl+key press |
+
+| Computer go back / refresh / new tab / close tab / focus address bar / show desktop / snap left / full screen | Browser and window shortcuts (Alt+arrows, F5, Ctrl+T/W/L, Win+D, Win+arrows, F11) |
 
 | Computer search the web for Mysuru weather | Preview a Google search in the default browser |
+
+| Computer volume up / volume down / mute / set volume to 50 / play or pause / next track | The same bounded media verbs the agent lane uses, driven straight from voice; the companion reports the resulting level. No model involved |
+
+| Computer lock / sleep / hibernate / restart / shutdown / cancel shutdown | Power actions. Lock is instant; sleep and hibernate ask on screen first; restart and shutdown are scheduled 60 seconds out so "cancel shutdown" always has time to stop them. The AI lane still refuses shutdown for model-initiated calls |
+
+| Computer show battery / how much battery is left | Battery percentage and charging state, plus CPU load, free RAM and uptime, read live from the companion |
+
+| Computer take a screenshot | Save a PNG of the primary screen to Pictures\Quasnooze and speak the path. The image stays on this machine; only the path is spoken back |
+
+| Computer show numbers / click 6 / click Save | Numbers are spoken for the clickable controls in the accessibility tree; the companion re-validates the exact element (handle, runtime id, name, rectangle) before clicking, so a changed screen fails closed instead of clicking the wrong thing |
+
+| Computer move mouse left / move mouse to the center / double click / right click | Bounded relative mouse moves and clicks at the cursor, confirmed on screen against the foreground app |
 
 Use voice while the intended external control has focus for scrolling and drafting. The assistant cannot pick arbitrary controls. Some modern apps and browser controls use separate processes or lack Windows UI Automation support. These can be refused. Repeated window matches require a more specific match. Apps beyond the built-in list require existing owner configuration in %APPDATA%\Quasnooze\apps.json. No executable paths or arguments are accepted by these commands.
 
 ## Privacy and approval
 
-No new model, cloud speech service, clipboard reader, screenshot capture or HTTP endpoint. The local recognizer sends commands over the resident child pipe. The parser emits only a single bounded operation. The companion checks a one-use request identifier and expiry. It checks the focused field again after confirmation. Approval is a native Yes/No prompt with No selected by default. Answer manually within 45 seconds. Voice alone cannot approve. If a result is uncertain, inspect the destination before repeating.
+No new model, cloud speech service, clipboard reader or HTTP endpoint. Screenshots are captured on this machine only (Pictures\Quasnooze); the image never leaves the companion, only its file path is spoken back. The local recognizer sends commands over the resident child pipe. The parser emits only a single bounded operation, plus the one bounded two-phase composite above (open-and-type), which runs under the same one-use request. The companion checks a one-use request identifier and expiry. It checks the focused field again after confirmation. Approval is a native Yes/No prompt with No selected by default. Answer manually within 45 seconds. Voice alone cannot approve. If a result is uncertain, inspect the destination before repeating.
 
 Do not dictate secrets. Pattern filters cannot identify all personal information. Apps supply their own accessibility metadata and may sync or transmit inserted text immediately. Google and the browser receive approved searches. Launching an app may activate its own network behavior. Use disposable data during testing.
 

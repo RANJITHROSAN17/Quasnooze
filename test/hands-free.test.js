@@ -26,19 +26,68 @@ async function loadBridge(t) {
 test("single, bounded native commands", () => {
   for (const [text, action, value] of [
     ["Open Paint.", "launch", "Paint"], ["switch to Microsoft Edge", "focus", "Microsoft Edge"],
-    ["please scroll Down", "scroll", "down"], ["type Hello!", "draft", "Hello!"],
+    ["please scroll Down", "scroll", "down"], ["type Hello!", "type", "Hello!"],
     ["search the web for C# examples", "search", "C# examples"],
     ["start Notepad", "launch", "Notepad"],
     ["open Google", "open_url", "https://www.google.com/"],
     ["open Google and search for cats", "search", "cats"],
     ["search for cats on Google", "search", "cats"],
-    ["type rock and roll music", "draft", "rock and roll music"],
+    ["type rock and roll music", "type", "rock and roll music"],
   ]) assert.deepEqual(parse(text), { action, value });
 });
 test("compounds and task verbs escalate to the agent lane verbatim", () => {
-  assert.deepEqual(parse("open Notepad and type hello there"), { action: "agent", value: "open Notepad and type hello there" });
   assert.deepEqual(parse("type hello and save it"), { action: "agent", value: "type hello and save it" });
   assert.deepEqual(parse("write a poem about cats"), { action: "agent", value: "write a poem about cats" });
+});
+test("open/switch app and type is one native no-AI composite", () => {
+  assert.deepEqual(parse("open Notepad and type hello there"), { action: "launch_type", value: "Notepad\nhello there" });
+  assert.deepEqual(parse("launch Paint and then dictate Dear diary"), { action: "launch_type", value: "Paint\nDear diary" });
+  assert.deepEqual(parse("switch to Notepad and type hello"), { action: "focus_type", value: "Notepad\nhello" });
+  assert.deepEqual(parse("focus File Explorer and type report"), { action: "focus_type", value: "File Explorer\nreport" });
+});
+test("window verbs and running-apps listing parse deterministically", () => {
+  assert.deepEqual(parse("close Notepad"), { action: "close_app", value: "Notepad" });
+  assert.deepEqual(parse("minimize Chrome"), { action: "minimise_app", value: "Chrome" });
+  assert.deepEqual(parse("restore Paint"), { action: "restore_app", value: "Paint" });
+  assert.deepEqual(parse("close this window"), { action: "close_this_window", value: "this" });
+  assert.deepEqual(parse("minimise this window"), { action: "minimise_this_window", value: "this" });
+  assert.deepEqual(parse("show running apps"), { action: "list_windows", value: "" });
+  assert.deepEqual(parse("what is open"), { action: "list_windows", value: "" });
+});
+test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
+  assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
+  assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });
+  assert.deepEqual(parse("press Ctrl+Shift+S"), { action: "key", value: "ctrl+shift+s" });
+  assert.deepEqual(parse("press page up"), { action: "key", value: "pageup" });
+  assert.deepEqual(parse("press F5"), { action: "key", value: "f5" });
+  assert.deepEqual(parse("press tab 3 times"), { action: "key", value: "tab*3" });
+  assert.deepEqual(parse("press return"), { action: "key", value: "enter" });
+  assert.deepEqual(parse("select all"), { action: "key", value: "ctrl+a" });
+  assert.deepEqual(parse("undo"), { action: "key", value: "ctrl+z" });
+  assert.deepEqual(parse("save"), { action: "key", value: "ctrl+s" });
+  assert.ok(parse("press the shiny button").reason);
+  assert.ok(parse("press ctrl alt shift win meta s").reason);
+  assert.ok(parse("press enter 99 times").reason);
+});
+test("window verbs resolve one handle and refuse ambiguity without acting", async () => {
+  const windows = [
+    { handle: "101", title: "notes.txt - Notepad", process: "notepad", focused: true },
+    { handle: "102", title: "GitHub - Chrome", process: "chrome", focused: false },
+    { handle: "103", title: "notes.txt - Notepad", process: "notepad", focused: false },
+  ];
+  const calls = [];
+  const bridge = { async os(payload) { calls.push(payload); return payload.kind === "list_windows" ? { text: "3 visible window(s).", windows, count: 3 } : { text: "Closed." }; } };
+  assert.equal(await handle({ text: "close this window", nonce: "0".repeat(32) }, bridge), "Closed.");
+  assert.deepEqual(calls.map((c) => c.kind), ["list_windows", "close_window"]);
+  assert.equal(calls[1].handle, "101");
+  calls.length = 0;
+  assert.match(await handle({ text: "close Notepad", nonce: "0".repeat(32) }, bridge), /Several windows match/);
+  assert.deepEqual(calls.map((c) => c.kind), ["list_windows"]);
+  calls.length = 0;
+  assert.equal(await handle({ text: "minimise Chrome", nonce: "0".repeat(32) }, bridge), "Closed.");
+  assert.equal(calls[1].kind, "minimise_window");
+  assert.equal(calls[1].handle, "102");
+  assert.match(await handle({ text: "show running apps", nonce: "0".repeat(32) }, bridge), /Open windows: notepad — notes\.txt/);
 });
 test("agentTaskUtterance mirrors the escalation for the Q&A lane", () => {
   assert.equal(agentTaskUtterance("open Notepad and type hello"), "open Notepad and type hello");
@@ -108,22 +157,30 @@ test("voice compounds and task asks escalate to the agent runtime", async (t) =>
   try {
     emit({ type: "ready" });
     assert.equal(sent.shift().op, "init");
-    // Compound on the computer lane: no native os op, agent runtime engaged.
+    // The native open-and-type composite runs on the computer lane itself:
+    // one local_command to the host, the agent runtime stays out of it.
     const nonce1 = "a".repeat(32);
     emit({ type: "computer", nonce: nonce1, text: "open Notepad and type hello there" });
     await tick();
-    assert.deepEqual(requests, ["open Notepad and type hello there"]);
-    assert.deepEqual(sent.splice(0), [{ op: "computer_reply", nonce: nonce1, text: "On it in the command deck. Approve each step there." }]);
+    assert.deepEqual(requests, []);
+    const compositeOp = sent.shift();
+    assert.equal(compositeOp.op, "os");
+    assert.equal(compositeOp.kind, "local_command");
+    assert.equal(compositeOp.action, "launch_type");
+    assert.equal(compositeOp.value, "Notepad\nhello there");
+    emit({ type: "result", id: compositeOp.id, ok: true, text: "Opened Notepad. Text inserted.", data: null });
+    await tick();
+    assert.deepEqual(sent.splice(0), [{ op: "computer_reply", nonce: nonce1, text: "Opened Notepad. Text inserted." }]);
     // Task ask on the Q&A lane: agent engaged, acknowledgement via answer_local.
     const nonce2 = "b".repeat(32);
     emit({ type: "ask_local", nonce: nonce2, text: "write a haiku about rain", model: "Auto" });
     await tick();
-    assert.deepEqual(requests, ["open Notepad and type hello there", "write a haiku about rain"]);
+    assert.deepEqual(requests, ["write a haiku about rain"]);
     assert.deepEqual(sent.splice(0), [{ op: "answer_local", nonce: nonce2, text: "On it in the command deck. Approve each step there." }]);
     // A plain question never engages the agent.
     emit({ type: "ask_local", nonce: "c".repeat(32), text: "what is today's date", model: "Auto" });
     await tick(); await tick();
-    assert.equal(requests.length, 2);
+    assert.equal(requests.length, 1);
   } finally { host.stop(); child.emit("exit"); }
 });
 
@@ -167,4 +224,159 @@ test("stop cancels the remaining drafts", async () => {
     return fake.request(p, b);
   }), { name: "AbortError" });
   assert.equal(fake.calls.length, 1);
+});
+test("media and volume phrases parse to the companion audio verbs", () => {
+  assert.deepEqual(parse("volume up"), { action: "media", value: "volume_up" });
+  assert.deepEqual(parse("volume down"), { action: "media", value: "volume_down" });
+  assert.deepEqual(parse("mute"), { action: "media", value: "mute" });
+  assert.deepEqual(parse("unmute"), { action: "media", value: "unmute" });
+  assert.deepEqual(parse("play or pause"), { action: "media", value: "media_play_pause" });
+  assert.deepEqual(parse("next track"), { action: "media", value: "media_next" });
+  assert.deepEqual(parse("previous song"), { action: "media", value: "media_previous" });
+  assert.deepEqual(parse("set volume to 50"), { action: "media", value: "set_volume", level: 50 });
+  assert.deepEqual(parse("set the volume to 25 percent"), { action: "media", value: "set_volume", level: 25 });
+  assert.ok(parse("set volume to 150").reason);
+});
+test("power phrases parse to the confirmed power actions", () => {
+  assert.deepEqual(parse("lock"), { action: "power", value: "lock" });
+  assert.deepEqual(parse("lock the laptop"), { action: "power", value: "lock" });
+  assert.deepEqual(parse("sleep"), { action: "power", value: "sleep" });
+  assert.deepEqual(parse("hibernate"), { action: "power", value: "hibernate" });
+  assert.deepEqual(parse("restart"), { action: "power", value: "restart" });
+  assert.deepEqual(parse("restart the computer"), { action: "power", value: "restart" });
+  assert.deepEqual(parse("shutdown"), { action: "power", value: "shutdown" });
+  assert.deepEqual(parse("shut down"), { action: "power", value: "shutdown" });
+  assert.deepEqual(parse("cancel shutdown"), { action: "power", value: "cancel" });
+});
+test("battery, screenshot and show-numbers phrases parse deterministically", () => {
+  for (const text of ["show battery", "what is the battery", "how much battery is left"])
+    assert.deepEqual(parse(text), { action: "system_status", value: "" }, text);
+  for (const text of ["take a screenshot", "screenshot"])
+    assert.deepEqual(parse(text), { action: "screenshot", value: "" }, text);
+  assert.deepEqual(parse("show numbers"), { action: "show_numbers", value: "" });
+});
+test("mouse moves and clicks parse with bounded pixels", () => {
+  assert.deepEqual(parse("click"), { action: "mouse_click", value: "left|1" });
+  assert.deepEqual(parse("double click"), { action: "mouse_click", value: "left|2" });
+  assert.deepEqual(parse("right click"), { action: "mouse_click", value: "right|1" });
+  assert.deepEqual(parse("middle click"), { action: "mouse_click", value: "middle|1" });
+  assert.deepEqual(parse("move mouse left"), { action: "mouse_move", value: "left|120" });
+  assert.deepEqual(parse("move the mouse right 300 pixels"), { action: "mouse_move", value: "right|300" });
+  assert.deepEqual(parse("move mouse to the center"), { action: "mouse_move", value: "center|0" });
+  assert.ok(parse("move mouse left 9999").reason);
+});
+test("scroll accepts a bounded repeat count", () => {
+  assert.deepEqual(parse("scroll down 3"), { action: "scroll", value: "down*3" });
+  assert.deepEqual(parse("scroll down three times"), { action: "scroll", value: "down*3" });
+  assert.ok(parse("scroll down 0").reason);
+  assert.ok(parse("scroll down 25").reason);
+});
+test("click by number and by name parse without pixel guessing", () => {
+  assert.deepEqual(parse("click 6"), { action: "click_element", value: { kind: "index", n: 6 } });
+  assert.deepEqual(parse("click number six"), { action: "click_element", value: { kind: "index", n: 6 } });
+  assert.deepEqual(parse("click Save"), { action: "click_element", value: { kind: "name", name: "Save" } });
+});
+test("browser and window keyboard shortcuts parse canonically", () => {
+  assert.deepEqual(parse("go back"), { action: "key", value: "alt+left" });
+  assert.deepEqual(parse("go forward"), { action: "key", value: "alt+right" });
+  assert.deepEqual(parse("refresh"), { action: "key", value: "f5" });
+  assert.deepEqual(parse("new tab"), { action: "key", value: "ctrl+t" });
+  assert.deepEqual(parse("close tab"), { action: "key", value: "ctrl+w" });
+  assert.deepEqual(parse("focus address bar"), { action: "key", value: "ctrl+l" });
+  assert.deepEqual(parse("show desktop"), { action: "key", value: "win+d" });
+  assert.deepEqual(parse("snap left"), { action: "key", value: "win+left" });
+  assert.deepEqual(parse("full screen"), { action: "key", value: "f11" });
+});
+test("media commands route through bridge.action, never the nonce path", async () => {
+  const calls = [];
+  const bridge = {
+    async action(payload) { calls.push(payload); return { text: "Volume 42%." }; },
+    async os() { throw new Error("must not be called"); },
+  };
+  assert.equal(await handle({ text: "volume up", nonce: "0".repeat(32) }, bridge), "Volume 42%.");
+  assert.deepEqual(calls, [{ action: "media", media: "volume_up" }]);
+  await handle({ text: "set volume to 50", nonce: "0".repeat(32) }, bridge);
+  assert.deepEqual(calls[1], { action: "media", media: "set_volume", level: 50 });
+});
+test("power asks ride the nonce-gated local_command path", async () => {
+  const calls = [];
+  const bridge = { async os(payload) { calls.push(payload); return { text: "Locked." }; } };
+  assert.equal(await handle({ text: "lock", nonce: "0".repeat(32) }, bridge), "Locked.");
+  assert.deepEqual(calls, [{ kind: "local_command", nonce: "0".repeat(32), action: "power", value: "lock" }]);
+  await handle({ text: "cancel shutdown", nonce: "1".repeat(32) }, bridge);
+  assert.equal(calls[1].action, "power");
+  assert.equal(calls[1].value, "cancel");
+});
+test("battery asks speak the companion system status", async () => {
+  const bridge = { async os(payload) {
+    assert.equal(payload.kind, "system_status");
+    return { batteryPercent: 87, charging: true, cpuPercent: 12.4, ramAvailableMB: 8192, uptimeMinutes: 125 };
+  } };
+  const spoken = await handle({ text: "how much battery is left", nonce: "0".repeat(32) }, bridge);
+  assert.match(spoken, /Battery 87% \(charging\)/);
+  assert.match(spoken, /CPU 12%/);
+  assert.match(spoken, /RAM available 8192 MB/);
+  assert.match(spoken, /Uptime 2h 5m/);
+  const down = { async os() { return { batteryPercent: -1, cpuPercent: -1, ramAvailableMB: -1, uptimeMinutes: -1 }; } };
+  assert.equal(await handle({ text: "show battery", nonce: "0".repeat(32) }, down), "System status is unavailable on this machine.");
+});
+test("screenshot asks save through the companion and speak the result", async () => {
+  const bridge = { async os(payload) {
+    assert.equal(payload.kind, "screenshot");
+    return { text: "Screenshot saved to C:\\Users\\t\\Pictures\\Quasnooze\\screenshot-20270102-120000.png.", path: "C:\\Users\\t\\Pictures\\Quasnooze\\screenshot-20270102-120000.png" };
+  } };
+  assert.match(await handle({ text: "take a screenshot", nonce: "0".repeat(32) }, bridge), /Screenshot saved to .*Quasnooze.*\.png\./);
+});
+test("show numbers numbers the clickable tree; click resolves by number or name", async () => {
+  const windows = [{ handle: "W1", title: "Editor - Notepad", process: "notepad" }];
+  const el = (name, runtime_id, extra) => Object.assign({ name, control_type: "Button", runtime_id, clickable: true, password: false, window_handle: "W1", rect: { x: 10, y: 20, width: 80, height: 24 } }, extra);
+  const elements = [
+    el("Save", "r1"),
+    el("Cancel", "r2", { rect: { x: 100, y: 20, width: 80, height: 24 } }),
+    el("OK", "r3"),
+    el("OK", "r4"),
+    el("Password", "r5", { password: true }),
+    el("", "r6"),
+    el("Ghost", "r7", { clickable: false }),
+  ];
+  const calls = [];
+  const bridge = { async os(payload) {
+    calls.push(payload);
+    if (payload.kind === "describe_screen") return { text: "describe", windows, elements };
+    if (payload.kind === "click_element") return { text: "Clicked." };
+    throw new Error("unexpected kind " + payload.kind);
+  } };
+  const spoken = await handle({ text: "show numbers", nonce: "0".repeat(32) }, bridge);
+  assert.match(spoken, /1 Save/);
+  assert.match(spoken, /2 Cancel/);
+  assert.match(spoken, /3 OK/);
+  assert.match(spoken, /4 OK/);
+  assert.doesNotMatch(spoken, /Password|Ghost/);
+  calls.length = 0;
+  assert.equal(await handle({ text: "click 2", nonce: "0".repeat(32) }, bridge), "Clicked.");
+  assert.deepEqual(calls.map((c) => c.kind), ["click_element"]);
+  assert.equal(calls[0].approvedRuntimeId, "r2");
+  assert.equal(calls[0].approvedName, "Cancel");
+  assert.equal(calls[0].approvedX, "100");
+  assert.equal(await handle({ text: "click Save", nonce: "0".repeat(32) }, bridge), "Clicked.");
+  assert.equal(calls[1].approvedRuntimeId, "r1");
+  calls.length = 0;
+  assert.match(await handle({ text: "click OK", nonce: "0".repeat(32) }, bridge), /Several elements match/);
+  assert.equal(calls.length, 0);
+  assert.match(await handle({ text: "click Missing", nonce: "0".repeat(32) }, bridge), /No clickable element matches/);
+  assert.equal(calls.length, 0);
+  assert.match(await handle({ text: "click 99", nonce: "0".repeat(32) }, bridge), /no element number 99/);
+  assert.equal(calls.length, 0);
+});
+test("stale element clicks fail closed with a spoken reason", async () => {
+  const bridge = { async os(payload) {
+    if (payload.kind === "describe_screen") return { windows: [{ handle: "W1", title: "T", process: "app" }], elements: [{ name: "Save", control_type: "Button", runtime_id: "r1", clickable: true, window_handle: "W1", rect: { x: 1, y: 2, width: 3, height: 4 } }] };
+    throw Object.assign(new Error("stale"), { code: "STALE_TARGET" });
+  } };
+  assert.match(await handle({ text: "click Save", nonce: "0".repeat(32) }, bridge), /changed or disappeared/);
+});
+test("new deterministic shapes never escalate from the Q&A lane", () => {
+  assert.equal(agentTaskUtterance("take a screenshot"), null);
+  assert.equal(agentTaskUtterance("volume up"), null);
+  assert.equal(agentTaskUtterance("show numbers"), null);
 });
