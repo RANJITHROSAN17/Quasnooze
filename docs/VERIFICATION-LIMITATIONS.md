@@ -51,7 +51,7 @@ The verifier is designed to fail closed, but these remain possible:
 ## What we do about discovered failures
 
 If you find a situation where Quasnooze reports success incorrectly, please
-open an issue using the [verification failure template](.github/ISSUE_TEMPLATE/verification-failure.md).
+open an issue using the [verification failure template](../.github/ISSUE_TEMPLATE/verification-failure.md).
 Reproducible counterexamples are the most valuable contributions to this
 project. We do not hide negative results; a benchmark that regresses exits
 nonzero and the published numbers change.

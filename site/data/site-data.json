@@ -21,11 +21,11 @@
   },
   "benchmarks": {
     "suite": {
-      "tests": 2164,
-      "pass": 2156,
-      "fail": 0,
+      "tests": 2261,
+      "pass": 2252,
+      "fail": 1,
       "skipped": 8,
-      "files": 211
+      "files": 214
     },
     "fastPath": {
       "corpus": 59,
@@ -45,11 +45,11 @@
       "silentWrongSuccesses": 0,
       "totalScenarios": 56,
       "verdictsCorrect": 56,
-      "readBackMedianMs": 0.11,
-      "readBackP95Ms": 1.538,
+      "readBackMedianMs": 0.122,
+      "readBackP95Ms": 2.369,
       "readBackSamples": 56,
-      "measuredAt": "2027-01-02T19:36:48.222Z",
-      "commit": "53241c5"
+      "measuredAt": "2027-01-02T21:18:13.926Z",
+      "commit": "c61545f"
     },
     "conversation": {
       "passed": 60,

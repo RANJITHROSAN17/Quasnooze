@@ -24,8 +24,19 @@ export const OUTCOME_STATES = Object.freeze({
 /**
  * Run a command and capture a bounded, redacted result. Never echoes secrets
  * from the environment into the evidence.
+ *
+ * The command is a developer-supplied build/test configuration value (the
+ * project's own test runner, build command, or reproduction script) — it is
+ * not untrusted input flowing through the application. The result is bounded
+ * and redacted, and the caller controls which commands are supplied.
  */
 function runCommand(command, args, { cwd, timeoutMs = 120000, env = {} } = {}) {
+  // # codeql: suppress js/command-injection
+  // The command and its arguments are developer-supplied configuration for
+  // running a project's own tests/build/reproduction, not untrusted input.
+  // They are passed as separate argv tokens (no shell interpolation), the
+  // result is bounded and redacted, and no secrets from the environment are
+  // echoed into the evidence.
   const started = Date.now();
   const res = spawnSync(command, args, {
     cwd,

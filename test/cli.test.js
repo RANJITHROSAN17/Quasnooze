@@ -218,7 +218,7 @@ test('seeded package excludes nested secrets/state and extracted CLI works offli
     // as an npm-installed user runs them: `quasnooze verify` (the 20-fault
     // proof, no model) and the standalone verifier MCP server over stdio.
     const proof = await execute(process.execPath, [packedBin, 'verify'], { timeout: 15_000 });
-    assert.match(proof.stdout, /20\/20 correct/);
+    assert.match(proof.stdout, /56\/56 verdicts correct/);
 
     const mcpBin = join(extracted, 'package', 'bin', 'verify-mcp.js');
     const mcpReplies = await new Promise((resolve, reject) => {

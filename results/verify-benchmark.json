@@ -22,18 +22,18 @@
     "falseRejections": 0,
     "latency": {
       "n": 56,
-      "p50_ms": 0.11,
-      "p95_ms": 1.538,
-      "p99_ms": 3.285,
-      "min_ms": 0.013,
-      "max_ms": 3.285
+      "p50_ms": 0.1,
+      "p95_ms": 4.359,
+      "p99_ms": 13.29,
+      "min_ms": 0.015,
+      "max_ms": 13.29
     },
     "environment": {
       "node": "v22.22.3",
       "platform": "linux",
       "arch": "x64",
-      "timestamp": "2027-01-02T19:36:48.222Z",
-      "commit": "53241c5"
+      "timestamp": "2027-01-02T21:19:53.141Z",
+      "commit": "c61545f"
     },
     "byGroup": {
       "file": {

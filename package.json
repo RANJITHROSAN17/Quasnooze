@@ -117,6 +117,7 @@
     "scripts/demo.js",
     "scripts/first-answer.js",
     "scripts/verify-demo.js",
+    "scripts/verify-benchmark.js",
     "scripts/capabilities.js",
     "scripts/sync-bundle.js",
     "scripts/verify-packaging.js",

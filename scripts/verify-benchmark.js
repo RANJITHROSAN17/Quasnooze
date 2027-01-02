@@ -18,11 +18,12 @@
  * Exit code is nonzero if any scenario's verdict does not match its expectation,
  * or if any silent wrong-success is detected (a fault that came back verified).
  */
-import { mkdtempSync, writeFileSync, mkdirSync, unlinkSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, unlinkSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { execSync } from "node:child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
@@ -212,7 +213,16 @@ const summary = {
     platform: process.platform,
     arch: process.arch,
     timestamp: new Date().toISOString(),
-    commit: (await import("node:child_process")).execSync("git rev-parse --short HEAD", { cwd: root, encoding: "utf8" }).trim(),
+    // The commit is recorded when available (a git checkout), but the
+    // benchmark must still run from an extracted npm package, which has no
+    // .git. A missing commit is reported honestly as null, never a crash.
+    commit: (() => {
+      try {
+        return execSync("git rev-parse --short HEAD", { cwd: root, encoding: "utf8" }).trim();
+      } catch {
+        return null;
+      }
+    })(),
   },
   byGroup,
 };
