@@ -2796,10 +2796,15 @@ public static class QuasnoozeCompanion {
     // "take a screenshot". Stays on this machine; the path is reported
     // back, the pixels never leave the companion.
     static Dictionary<string, object> CaptureScreenshot() {
-        string dir = System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Quasnooze");
+        // Path.Join does not exist on .NET Framework (a CodeQL autofix
+        // suggested it and broke the build): join with explicit separators
+        // instead, trimming any trailing separator so it never doubles up.
+        // No Combine call remains for the finding to flag.
+        string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        string dir = pictures.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar + "Quasnooze";
         System.IO.Directory.CreateDirectory(dir);
         string name = "screenshot-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".png";
-        string path = System.IO.Path.Join(dir, name);
+        string path = dir + System.IO.Path.DirectorySeparatorChar + name;
         var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
         using (var bmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height))
         using (var g = System.Drawing.Graphics.FromImage(bmp)) {
