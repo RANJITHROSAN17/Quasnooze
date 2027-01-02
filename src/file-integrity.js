@@ -20,8 +20,8 @@
  */
 import { createHash } from "node:crypto";
 import {
-  copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync,
-  statSync, writeFileSync, unlinkSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, renameSync,
+  writeFileSync, unlinkSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { sha256Hex } from "./os-vocabulary.js";
