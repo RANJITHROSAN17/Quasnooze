@@ -1047,7 +1047,7 @@ public static partial class QuasnoozeScreen {
 
     // Deterministic step-by-step guidance for common computer actions.
     // No AI involved — each step maps to a known command the user can say.
-    static string BuildTeachSteps(string action) {
+    public static string BuildTeachSteps(string action) {
         string a = action.ToLower().Trim();
         if (a.Contains("open") && (a.Contains("notepad") || a.Contains("paint") || a.Contains("calculator") || a.Contains("settings") || a.Contains("explorer"))) {
             string app = action.Trim();
@@ -1140,7 +1140,7 @@ public static partial class QuasnoozeScreen {
                 var ae = el as System.Windows.Automation.AutomationElement;
                 if (ae == null) continue;
                 var rect = ae.Current.BoundingRectangle;
-                var handle = ae.Current.NativeWindowHandle;
+                var handle = (IntPtr)ae.Current.NativeWindowHandle;
                 var name = ae.Current.Name;
                 if (handle == IntPtr.Zero) continue;
                 list.Add(Tuple.Create(new System.Drawing.Point((int)rect.Left, (int)rect.Top), (int)rect.Width, handle, name));
@@ -3174,7 +3174,7 @@ public static class QuasnoozeCompanion {
                     // Deterministic, no-AI step-by-step guidance built from
                     // known command patterns. Each step names the exact
                     // utterance the user should say next.
-                    string steps = BuildTeachSteps(action);
+                    string steps = QuasnoozeScreen.BuildTeachSteps(action);
                     data = new Dictionary<string, object> { { "action", action }, { "steps", steps } };
                     result = steps;
                     ok = true;
@@ -3223,7 +3223,7 @@ public static class QuasnoozeCompanion {
                 case "create_folder": {
                     string folderName = Value(m, "value");
                     if (string.IsNullOrWhiteSpace(folderName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "Folder name is empty.");
-                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.Documents);
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                     string target = System.IO.Path.Combine(docsDir, folderName);
                     if (System.IO.Directory.Exists(target)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder with that name already exists in Documents.");
                     System.IO.Directory.CreateDirectory(target);
@@ -3248,7 +3248,7 @@ public static class QuasnoozeCompanion {
                     }
                     if (string.IsNullOrWhiteSpace(fileName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "No filename provided for save as.");
                     if (!fileName.Contains(".")) fileName += ".txt";
-                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.Documents);
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                     string targetPath = System.IO.Path.Combine(docsDir, fileName);
                     if (!Confirm("Save \"" + fileName + "\' to Documents?\n\n" + targetPath)) throw new InvalidOperationException("Save was denied.");
                     System.IO.File.WriteAllText(targetPath, content);
@@ -3630,7 +3630,8 @@ public static class QuasnoozeCompanion {
                     string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
                     string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
-                    System.IO.File.Move(oldPath, newPath, true);
+                    if (System.IO.File.Exists(newPath)) System.IO.File.Delete(newPath);
+                    System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
                     result = "Moved file to \"" + dest + "\".";
                     ok = true;
