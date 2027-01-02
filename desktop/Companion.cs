@@ -3609,7 +3609,7 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
                         throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new folder name to rename to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string newPath = System.IO.Path.Combine(dir, newName);
+                    string newPath = System.IO.Path.Join(dir, newName);
                     if (System.IO.Directory.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder named \"" + newName + "\" already exists.");
                     string oldPath = System.IO.Path.Join(dir, "quasnooze-selected-folder");
                     if (!System.IO.Directory.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder to rename was found.");
