@@ -208,8 +208,9 @@ jobs:
           $code = $LASTEXITCODE
           # Surface each failing test by name as a workflow annotation so it is
           # visible on the PR without digging through the raw job log.
-          Select-String -Path test-output.log -Pattern "^not ok" | ForEach-Object {
-            Write-Output "::error::Windows suite failure: $($_.Line)"
+          Select-String -Path test-output.log -Pattern "^not ok" -Context 0,8 | ForEach-Object {
+            $detail = ($_.Context.PostContext | Select-Object -First 8) -join ' '
+            Write-Output "::error::Windows suite failure: $($_.Line) $detail"
           }
           exit $code
         env:
