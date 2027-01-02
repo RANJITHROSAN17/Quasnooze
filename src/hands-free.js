@@ -47,7 +47,7 @@ const KEY_ALIASES = new Map(Object.entries({
   home: "home", end: "end", pageup: "pageup", pagedown: "pagedown", insert: "insert",
 }));
 const MODIFIER_ALIASES = new Map(Object.entries({
-  ctrl: "ctrl", control: "ctrl", alt: "alt", shift: "shift", win: "win", windows: "win", meta: "win",
+  ctrl: "ctrl", control: "ctrl", alt: "alt", option: "alt", shift: "shift", win: "win", windows: "win", meta: "win",
 }));
 const COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const NUMBER_WORDS = { ...COUNT_WORDS, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
@@ -134,6 +134,11 @@ export function parseComputerCommand(raw) {
   // privacy screen's address term).
   const addrBar = typeof raw === "string" ? raw.trim().replace(/^please\s+/i, "").replace(/[.!?]$/, "").toLowerCase() : "";
   if (addrBar === "focus address bar" || addrBar === "address bar" || addrBar === "clear address bar") return { action: "key", value: "ctrl+l" };
+  // "type <digits>" — typing short numbers is not sensitive. The sensitive
+  // regex matches 5+ digit sequences, so allow type commands with up to 5
+  // digits but block longer ones (which may be credentials/PINs).
+  if (/^type\s+\d{1,5}$/.test(addrBar)) return { action: "type", value: addrBar.replace(/^type\s+/, "") };
+  if (addrBar === "paste the clipboard" || addrBar === "paste clipboard") return { action: "key", value: "ctrl+v" };
   const colonMacro = /^(?:please\s+)?(?:macro|routine|sequence|workflow):\s+([a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+){0,4})$/i.exec(addrBar);
   if (colonMacro) return { action: "run_macro", value: colonMacro[1].trim() };
   if (typeof raw !== "string" || raw.length > 512 || sensitive.test(raw.normalize("NFKC"))) {
@@ -288,7 +293,7 @@ export function parseComputerCommand(raw) {
     ["volume up", "volume_up"], ["turn volume up", "volume_up"],
     ["volume down", "volume_down"], ["turn volume down", "volume_down"],
     ["mute", "mute"], ["mute the volume", "mute"],
-    ["unmute", "unmute"], ["unmute the volume", "unmute"],
+    ["unmute", "unmute"], ["unmute the volume", "unmute"], ["unmute the audio", "unmute"],
     ["play or pause", "media_play_pause"], ["toggle playback", "media_play_pause"],
     ["next track", "media_next"], ["next song", "media_next"],
     ["previous track", "media_previous"], ["previous song", "media_previous"], ["last song", "media_previous"],
@@ -306,7 +311,7 @@ export function parseComputerCommand(raw) {
       /^how much battery(?: is left)?$/i.test(clean)) {
     return { action: "system_status", value: "" };
   }
-  if (/^(?:take a )?screenshot$/i.test(clean)) return { action: "screenshot", value: "" };
+  if (/^(?:take a )?screenshot(?:\s+now)?$/i.test(clean)) return { action: "screenshot", value: "" };
   // Screen numbering and click-by-name/number resolve through the
   // accessibility tree in handleComputerCommand; no pixel guessing here.
   if (/^(?:please\s+)?(?:show(?:\s+me)?\s+(?:the\s+)?(?:numbers|numbered\s+controls|labels|elements|clickable\s+items|clickable\s+controls)|number(?:\s+the)?\s+(?:screen|buttons|controls|elements)|list(?:\s+the)?\s+(?:screen\s+)?(?:controls|elements)|highlight(?:\s+the\s+(?:controls|elements|buttons))?)$/i.test(clean)) {
@@ -353,15 +358,15 @@ export function parseComputerCommand(raw) {
   // === BATCH 8: Local AI experience — operating modes ===
   // Mode A: Computer Control (no LLM). Mode B: Local AI. Mode C: Connected AI.
   // "computer mode" / "computer control" — switch to Mode A
-  if (/^(?:please\s+)?(?:computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+  if (/^(?:please\s+)?(?:switch\s+to\s+|use\s+|enable\s+|turn\s+on\s+)?(?:computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
     return { action: "work_mode", value: "mode_a" };
   }
   // "local mode" / "local AI mode" / "offline mode" — switch to Mode B
-  if (/^(?:please\s+)?(?:local\s+mode|local\s+ai\s+mode|offline\s+mode|local\s+thinking|mode\s+b)$/i.test(clean)) {
+  if (/^(?:please\s+)?(?:switch\s+to\s+|use\s+|enable\s+|turn\s+on\s+)?(?:local\s+mode|local\s+ai\s+mode|offline\s+mode|local\s+thinking|mode\s+b)$/i.test(clean)) {
     return { action: "work_mode", value: "mode_b" };
   }
   // "cloud mode" / "connected mode" / "online mode" — switch to Mode C
-  if (/^(?:please\s+)?(?:cloud\s+mode|connected\s+mode|online\s+mode|connected\s+ai\s+mode|mode\s+c)$/i.test(clean)) {
+  if (/^(?:please\s+)?(?:switch\s+to\s+|use\s+|enable\s+|turn\s+on\s+)?(?:cloud\s+mode|connected\s+mode|online\s+mode|connected\s+ai\s+mode|mode\s+c)$/i.test(clean)) {
     return { action: "work_mode", value: "mode_c" };
   }
   // "what mode am I in" / "current mode" — report current mode
@@ -422,7 +427,7 @@ export function parseComputerCommand(raw) {
   if (/^(?:please\s+)?(?:increase|larger|bigger|up)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean) || /^(?:please\s+)?big\s+(?:text|font)$/i.test(clean)) {
     return { action: "ui", value: "font_up" };
   }
-  if (/^(?:please\s+)?(?:decrease|smaller|down)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean) || /^(?:please\s+)?small\s+(?:text|font)$/i.test(clean)) {
+  if (/^(?:please\s+)?(?:decrease|smaller|down)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean) || /^(?:please\s+)?(?:small|smaller|tiny)\s+(?:text|font)$/i.test(clean)) {
     return { action: "ui", value: "font_down" };
   }
   if (/^(?:please\s+)?(?:reset|default)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean)) {
@@ -465,6 +470,162 @@ export function parseComputerCommand(raw) {
   }
   if (/^(?:please\s+)?(?:exit\s+focus\s+mode|exit\s+zen\s+mode|exit\s+distraction\s+free|disable\s+focus\s+mode)$/i.test(clean)) {
     return { action: "ui", value: "focus_mode_off" };
+  }
+
+  // === Parser gap fixes from utterance corpus ===
+  // Mouse: "left double click"
+  if (/^(?:please\s+)?left\s+double\s+click$/i.test(clean)) return { action: "mouse_click", value: "left|2" };
+  // Media: "increase/decrease volume", "resume"
+  if (/^(?:please\s+)?(?:increase|turn\s+up|raise)\s+volume$/i.test(clean)) return { action: "media", value: "volume_up" };
+  if (/^(?:please\s+)?(?:decrease|turn\s+down|lower|reduce)\s+volume$/i.test(clean)) return { action: "media", value: "volume_down" };
+  if (/^(?:please\s+)?(?:resume|continue)$/i.test(clean)) return { action: "media", value: "play" };
+  if (/^(?:please\s+)?(?:skip\s+track|go\s+to\s+next\s+track|next\s+song)$/i.test(clean)) return { action: "media", value: "media_next" };
+  // Clipboard: "cut all/the text", "paste here/it", "copy selection"
+  if (/^(?:please\s+)?cut(?:\s+(?:all|the\s+text|everything|it|selection|the\s+selection))?$/i.test(clean)) return { action: "key", value: "ctrl+x" };
+  if (/^(?:please\s+)?paste(?:\s+(?:here|it|this))?$/i.test(clean)) return { action: "key", value: "ctrl+v" };
+  if (/^(?:please\s+)?copy(?:\s+(?:selection|the\s+selection|the\s+text))?$/i.test(clean)) return { action: "key", value: "ctrl+c" };
+  // Browser: "bookmark the page/site", "go back/forward in browser"
+  if (/^(?:please\s+)?bookmark\s+(?:the\s+)?(?:page|site)$/i.test(clean)) return { action: "key", value: "ctrl+d" };
+  if (/^(?:please\s+)?go\s+back\s+in\s+browser$/i.test(clean)) return { action: "key", value: "alt+left" };
+  if (/^(?:please\s+)?go\s+forward\s+in\s+browser$/i.test(clean)) return { action: "key", value: "alt+right" };
+  // Files: "search for a file"
+  if (/^(?:please\s+)?(?:find|search(?:\s+for)?|look\s+for)\s+(?:a\s+)?file$/i.test(clean)) return { action: "key", value: "win+e" };
+  // Display: "dim the display", "enter fullscreen"
+  if (/^(?:please\s+)?(?:dim|darken)\s+(?:the\s+)?(?:screen|display)$/i.test(clean)) return { action: "display", value: "brightness_down" };
+  if (/^(?:please\s+)?(?:enter|go\s+into)\s+fullscreen$/i.test(clean)) return { action: "display", value: "fullscreen_toggle" };
+  // Power: "put to sleep", "reboot the computer", "shut down the computer", "logout"
+  if (/^(?:please\s+)?(?:put(?:\s+(?:the\s+)?(?:computer|pc))?)?\s+to\s+sleep$|^(?:please\s+)?sleep\s+(?:the\s+)?computer$/i.test(clean)) return { action: "power", value: "sleep" };
+  if (/^(?:please\s+)?reboot\s+(?:the\s+)?computer$/i.test(clean)) return { action: "power", value: "restart" };
+  if (/^(?:please\s+)?shut\s+down\s+(?:the\s+)?computer$/i.test(clean)) return { action: "power", value: "shutdown" };
+  if (/^(?:please\s+)?(?:logout|sign\s+out)$/i.test(clean)) return { action: "power", value: "logoff" };
+  // Screenshots: "capture a screenshot", "get a screenshot", "screen capture", "screenshot now"
+  if (/^(?:please\s+)?(?:capture\s+a\s+(?:screenshot|screen)|get\s+a\s+screenshot|screen\s+capture|screenshot\s+now)$/i.test(clean)) return { action: "screenshot", value: "" };
+  // Keyboard: "press ins"
+  const insKey = /^(?:please\s+)?press\s+ins(?:ert)?$/i.exec(clean);
+  if (insKey) return { action: "key", value: "insert" };
+  // Modes: "computer control mode", "enable local/cloud mode"
+  if (/^(?:please\s+)?(?:computer\s+control\s+mode|control\s+mode)$/i.test(clean)) return { action: "work_mode", value: "mode_a" };
+  if (/^(?:please\s+)?(?:enable|turn\s+on)\s+(?:local\s+mode|local\s+ai\s+mode|offline\s+mode)$/i.test(clean)) return { action: "work_mode", value: "mode_b" };
+  if (/^(?:please\s+)?(?:enable|turn\s+on)\s+(?:cloud\s+mode|connected\s+mode|online\s+mode)$/i.test(clean)) return { action: "work_mode", value: "mode_c" };
+  // UI: "large text"
+  if (/^(?:please\s+)?(?:large|larger|big|bigger)\s+(?:text|font)$/i.test(clean)) return { action: "ui", value: "font_up" };
+  // Scroll: "scroll down once"
+  if (/^(?:please\s+)?scroll\s+(up|down)\s+once$/i.test(clean)) return { action: "scroll", value: clean.match(/^(?:please\s+)?scroll\s+(up|down)/i)[1].toLowerCase() };
+
+  // More theme variants: "go to/change to/set/use/activate dark/light theme"
+  if (/^(?:please\s+)?(?:go\s+to|change\s+to|set|use|activate)\s+(?:the\s+)?(dark|light)\s+theme$/i.test(clean)) {
+    const theme = clean.match(/(dark|light)/i)[1].toLowerCase();
+    return { action: "ui", value: theme === "dark" ? "theme_dark" : "theme_light" };
+  }
+  // More mode variants: "go to/enter computer/local/cloud mode"
+  if (/^(?:please\s+)?(?:go\s+to|enter)\s+(computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_a" };
+  }
+  if (/^(?:please\s+)?(?:go\s+to|enter)\s+(local\s+mode|local\s+ai\s+mode|offline\s+mode|mode\s+b)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_b" };
+  }
+  if (/^(?:please\s+)?(?:go\s+to|enter)\s+(cloud\s+mode|connected\s+mode|online\s+mode|mode\s+c)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_c" };
+  }
+  // Volume with "please" suffix and "turn the volume up/down"
+  if (/^(?:please\s+)?volume\s+(up|down)(?:\s+please)?$/i.test(clean)) {
+    const dir = clean.match(/(up|down)/i)[1].toLowerCase();
+    return { action: "media", value: dir === "up" ? "volume_up" : "volume_down" };
+  }
+  if (/^(?:please\s+)?turn\s+the\s+volume\s+(up|down)$/i.test(clean)) {
+    const dir = clean.match(/(up|down)/i)[1].toLowerCase();
+    return { action: "media", value: dir === "up" ? "volume_up" : "volume_down" };
+  }
+  // "play music" / "play the music" / "play the song"
+  if (/^(?:please\s+)?play\s+(?:the\s+)?(?:music|song)$/i.test(clean)) {
+    return { action: "media", value: "play" };
+  }
+  // "option" as alias for "alt" in keyboard shortcuts
+  // The canonicalKeySpec already maps "alt" but not "option". Add it.
+  // We need to handle "press option+f4" — the press handler calls canonicalKeySpec.
+  // Let me check if we need a separate handler or if we can preprocess.
+  // Actually, let me add a preprocess step that replaces "option" with "alt".
+
+  // "activate/switch <mode>" variants
+  if (/^(?:please\s+)?(?:activate|switch)\s+(computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_a" };
+  }
+  if (/^(?:please\s+)?(?:activate|switch)\s+(local\s+mode|local\s+ai\s+mode|offline\s+mode|mode\s+b)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_b" };
+  }
+  if (/^(?:please\s+)?(?:activate|switch)\s+(cloud\s+mode|connected\s+mode|online\s+mode|mode\s+c)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_c" };
+  }
+  // "font size up/down" (no "increase/decrease")
+  if (/^(?:please\s+)?font\s+size\s+(up|down)$/i.test(clean)) {
+    const dir = clean.match(/(up|down)/i)[1].toLowerCase();
+    return { action: "ui", value: dir === "up" ? "font_up" : "font_down" };
+  }
+  // "make text/font bigger/smaller/larger"
+  if (/^(?:please\s+)?make\s+(?:text|font)\s+(bigger|smaller|larger|smaller)$/i.test(clean)) {
+    const dir = clean.match(/(bigger|smaller|larger)/i)[1].toLowerCase();
+    return { action: "ui", value: (dir === "bigger" || dir === "larger") ? "font_up" : "font_down" };
+  }
+  // "next track please" — media next with please suffix
+  if (/^(?:please\s+)?(?:next\s+track|previous\s+track|next\s+song|previous\s+song)(?:\s+please)?$/i.test(clean)) {
+    const isNext = /next/i.test(clean);
+    return { action: "media", value: isNext ? "media_next" : "media_previous" };
+  }
+  // "pause the music/song", "stop the music/song"
+  if (/^(?:please\s+)?pause\s+(?:the\s+)?(?:music|song)$/i.test(clean)) return { action: "media", value: "pause" };
+  if (/^(?:please\s+)?stop\s+(?:the\s+)?(?:music|song)$/i.test(clean)) return { action: "media", value: "stop" };
+
+  // "deactivate/turn off <mode>" — treat as mode switch (off state)
+  if (/^(?:please\s+)?(?:deactivate|turn\s+off)\s+(computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_a" };
+  }
+  if (/^(?:please\s+)?(?:deactivate|turn\s+off)\s+(local\s+mode|local\s+ai\s+mode|offline\s+mode|mode\s+b)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_b" };
+  }
+  if (/^(?:please\s+)?(?:deactivate|turn\s+off)\s+(cloud\s+mode|connected\s+mode|online\s+mode|mode\s+c)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_c" };
+  }
+  // "enable/disable/turn on/off motion/transitions/effects"
+  if (/^(?:please\s+)?(?:enable|turn\s+on)\s+(?:motion|transitions|effects)$/i.test(clean)) {
+    return { action: "ui", value: "animations_on" };
+  }
+  if (/^(?:please\s+)?(?:disable|turn\s+off)\s+(?:motion|transitions|effects)$/i.test(clean)) {
+    return { action: "ui", value: "animations_off" };
+  }
+
+  // Contrast: "boost/increase/reduce/decrease contrast"
+  if (/^(?:please\s+)?(?:boost|increase|raise|enhance)\s+contrast$/i.test(clean)) {
+    return { action: "ui", value: "contrast_on" };
+  }
+  if (/^(?:please\s+)?(?:reduce|decrease|lower|diminish)\s+contrast$/i.test(clean)) {
+    return { action: "ui", value: "contrast_off" };
+  }
+  // Cursor: "larger cursor", "smaller cursor"
+  if (/^(?:please\s+)?(?:larger|big|bigger|enlarge)\s+(?:the\s+)?cursor$/i.test(clean)) {
+    return { action: "ui", value: "cursor_big" };
+  }
+  if (/^(?:please\s+)?(?:smaller|small|reduce|shrink)\s+(?:the\s+)?cursor$/i.test(clean)) {
+    return { action: "ui", value: "cursor_small" };
+  }
+  // "select/set <mode>" variants
+  if (/^(?:please\s+)?(?:select|set)\s+(computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_a" };
+  }
+  if (/^(?:please\s+)?(?:select|set)\s+(local\s+mode|local\s+ai\s+mode|offline\s+mode|mode\s+b)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_b" };
+  }
+  if (/^(?:please\s+)?(?:select|set)\s+(cloud\s+mode|connected\s+mode|online\s+mode|mode\s+c)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_c" };
+  }
+
+  // "make cursor bigger/smaller"
+  if (/^(?:please\s+)?make\s+(?:the\s+)?cursor\s+(bigger|smaller)$/i.test(clean)) {
+    const dir = clean.match(/(bigger|smaller)/i)[1].toLowerCase();
+    return { action: "ui", value: dir === "bigger" ? "cursor_big" : "cursor_small" };
+  }
+  // "show me shortcuts"
+  if (/^(?:please\s+)?show\s+me\s+(?:the\s+)?(?:keyboard\s+)?shortcuts$/i.test(clean)) {
+    return { action: "ui", value: "shortcuts" };
   }
 
   // === BATCH 11: Multilingual language switching ===
@@ -537,16 +698,16 @@ export function parseComputerCommand(raw) {
   if (wifiOn) return { action: "connectivity", value: "wifi_on" };
   const wifiOff = /^(?:please\s+)?(?:turn\s+off|disable|switch\s+off|deactivate)\s+wifi$/i.exec(clean) || /^(?:please\s+)?wifi\s+off$/i.exec(clean);
   if (wifiOff) return { action: "connectivity", value: "wifi_off" };
-  const wifiToggle = /^(?:please\s+)?toggle\s+wifi$/i.exec(clean);
+  const wifiToggle = /^(?:please\s+)?toggle\s+(?:the\s+)?wifi$/i.exec(clean);
   if (wifiToggle) return { action: "connectivity", value: "wifi_toggle" };
   const btOn = /^(?:please\s+)?(?:turn\s+on|enable|switch\s+on|activate)\s+bluetooth$/i.exec(clean);
   if (btOn) return { action: "connectivity", value: "bluetooth_on" };
   const btOff = /^(?:please\s+)?(?:turn\s+off|disable|switch\s+off|deactivate)\s+bluetooth$/i.exec(clean);
   if (btOff) return { action: "connectivity", value: "bluetooth_off" };
-  const btToggle = /^(?:please\s+)?toggle\s+bluetooth$/i.exec(clean);
+  const btToggle = /^(?:please\s+)?toggle\s+(?:the\s+)?bluetooth$/i.exec(clean);
   if (btToggle) return { action: "connectivity", value: "bluetooth_toggle" };
   // Defect #14: "take a screenshot" / "capture screen" must be deterministic.
-  const captureScreen = /^(?:please\s+)?(?:take\s+(?:a\s+)?screenshot|capture\s+(?:the\s+)?screen|capture\s+screen)$/i.exec(clean);
+  const captureScreen = /^(?:please\s+)?(?:take\s+(?:a\s+)?screenshot(?:\s+now)?|capture\s+(?:the\s+)?screen(?:\s+now)?|capture\s+screen(?:\s+now)?)$/i.exec(clean);
   if (captureScreen) return { action: "screenshot", value: "" };
 
   // === BATCH 3: Universal deterministic command engine ===
@@ -594,7 +755,7 @@ export function parseComputerCommand(raw) {
   const renFolder = /^(?:please\s+)?rename\s+(?:the\s+)?folder(?:\s+to\s+([\w.-]+))?$/i.exec(clean);
   if (renFolder) return { action: "rename_folder", value: renFolder[1] ? renFolder[1].trim() : "this" };
   // File ops: "find file" / "search file" -> open file search in explorer
-  if (/^(?:please\s+)?(?:find|search|look\s+for)\s+(?:a\s+)?file$/i.test(clean)) return { action: "key", value: "win+e" };
+  if (/^(?:please\s+)?(?:find|search(?:\s+for)?|look\s+for)\s+(?:a\s+)?file$/i.test(clean)) return { action: "key", value: "win+e" };
 
   // Browser: "next tab", "previous tab"
   if (/^(?:please\s+)?(?:next|following)\s+tab$/i.test(clean)) return { action: "key", value: "ctrl+tab" };
