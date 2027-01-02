@@ -2371,7 +2371,7 @@ public static class QuasnoozeCompanion {
         Func<bool> current = () => nonce.Length == 32 && nonce == ComputerNonce && !Quitting &&
             Working && Connected && Approval.Length == 0 && !expired();
         if (!current() || ComputerUsed || value.Length == 0 || value.Length > 320 ||
-            value.Any(c => Char.IsControl(c) && (action == "launch_type" || action == "focus_type" ? c != '\n' : true)))
+            value.Any(c => Char.IsControl(c) && (!(action == "launch_type" || action == "focus_type") || c != '\n')))
             throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
         ComputerUsed = true;
         if (action == "launch") {
