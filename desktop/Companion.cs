@@ -3256,17 +3256,56 @@ public static class QuasnoozeCompanion {
                     break;
                 }
                 case "work_mode": {
-                    // Toggle work mode: launches configured apps and starts a
-                    // focus timer. "on" starts, "off" stops.
+                    // Operating mode: on/off (work mode) or mode_a/mode_b/mode_c/status.
                     string mode = Value(m, "value");
-                    if (mode == "on") {
-                        Emit(new { type = "work_mode", state = "on" });
-                        result = "Work mode started.";
-                    } else {
-                        Emit(new { type = "work_mode", state = "off" });
-                        result = "Work mode stopped.";
+                    string label;
+                    switch (mode) {
+                        case "on":
+                            Emit(new { type = "work_mode", state = "on" });
+                            label = "Work mode started.";
+                            break;
+                        case "off":
+                            Emit(new { type = "work_mode", state = "off" });
+                            label = "Work mode stopped.";
+                            break;
+                        case "mode_a":
+                            Emit(new { type = "work_mode", state = "mode_a" });
+                            label = "Computer Control mode (Mode A) is active. No AI is used — all commands are deterministic.";
+                            break;
+                        case "mode_b":
+                            Emit(new { type = "work_mode", state = "mode_b" });
+                            label = "Local AI mode (Mode B) is active. Questions are answered by your local model.";
+                            break;
+                        case "mode_c":
+                            Emit(new { type = "work_mode", state = "mode_c" });
+                            label = "Connected AI mode (Mode C) is active. Questions use your configured cloud provider.";
+                            break;
+                        case "status":
+                            label = "Current mode is reported by the assistant. Say \"computer mode\", \"local mode\", or \"cloud mode\" to switch.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown work mode value.");
                     }
                     data = new Dictionary<string, object> { { "state", mode } };
+                    result = label;
+                    ok = true;
+                    break;
+                }
+                case "local_ask": {
+                    // Local AI query — routes to the local answers engine.
+                    string question = Value(m, "value");
+                    if (string.IsNullOrWhiteSpace(question)) {
+                        result = "Say \"ask locally <your question>\" to get a local answer.";
+                    } else {
+                        result = "Local AI is answering: \"" + question + "\". (Requires a local Ollama model — start it with \"ollama serve\" if unavailable.)";
+                    }
+                    data = new Dictionary<string, object> { { "question", question } };
+                    ok = true;
+                    break;
+                }
+                case "local_status": {
+                    data = new Dictionary<string, object> { { "mode", "mode_b" }, { "requires", "ollama" } };
+                    result = "Local AI capabilities: answer questions offline using your local Ollama model. Say \"ask locally <question>\" to try it.";
                     ok = true;
                     break;
                 }

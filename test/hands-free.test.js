@@ -190,6 +190,35 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 8: operating mode switching and local AI commands", () => {
+  // Mode A: Computer Control
+  assert.deepEqual(parse("computer mode"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("computer control"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("control mode"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("mode a"), { action: "work_mode", value: "mode_a" });
+  // Mode B: Local AI
+  assert.deepEqual(parse("local mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("local AI mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("offline mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("mode b"), { action: "work_mode", value: "mode_b" });
+  // Mode C: Connected AI
+  assert.deepEqual(parse("cloud mode"), { action: "work_mode", value: "mode_c" });
+  assert.deepEqual(parse("connected mode"), { action: "work_mode", value: "mode_c" });
+  assert.deepEqual(parse("mode c"), { action: "work_mode", value: "mode_c" });
+  // Mode status
+  assert.deepEqual(parse("what mode am I in"), { action: "work_mode", value: "status" });
+  assert.deepEqual(parse("current mode"), { action: "work_mode", value: "status" });
+  assert.deepEqual(parse("show mode"), { action: "work_mode", value: "status" });
+  // Local AI queries
+  assert.deepEqual(parse("ask locally what is the capital of France"), { action: "local_ask", value: "what is the capital of France" });
+  assert.deepEqual(parse("ask the local model how does BM25 work"), { action: "local_ask", value: "how does BM25 work" });
+  assert.deepEqual(parse("think locally about the parser"), { action: "local_ask", value: "about the parser" });
+  assert.deepEqual(parse("answer locally what is BM25"), { action: "local_ask", value: "what is BM25" });
+  // Local status
+  assert.deepEqual(parse("what can you do locally"), { action: "local_status", value: "" });
+  assert.deepEqual(parse("local capabilities"), { action: "local_status", value: "" });
+  assert.deepEqual(parse("what can you do offline"), { action: "local_status", value: "" });
+});
 test("batch 7: local knowledge engine commands are deterministic", () => {
   assert.deepEqual(parse("remember that Quasnooze uses a deterministic parser"), { action: "remember", value: "Quasnooze uses a deterministic parser" });
   assert.deepEqual(parse("note that the project uses Node.js ESM"), { action: "remember", value: "the project uses Node.js ESM" });

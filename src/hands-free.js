@@ -322,6 +322,32 @@ export function parseComputerCommand(raw) {
   // "forget that ..." / "delete my note about X"
   const forget = /^(?:please\s+)?(?:forget\s+that|delete\s+my\s+note\s+that|remove\s+my\s+note\s+that)\s+(.{2,200})$/i.exec(clean);
   if (forget) return { action: "knowledge_forget", value: forget[1].trim() };
+
+  // === BATCH 8: Local AI experience — operating modes ===
+  // Mode A: Computer Control (no LLM). Mode B: Local AI. Mode C: Connected AI.
+  // "computer mode" / "computer control" — switch to Mode A
+  if (/^(?:please\s+)?(?:computer\s+mode|computer\s+control|control\s+mode|mode\s+a)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_a" };
+  }
+  // "local mode" / "local AI mode" / "offline mode" — switch to Mode B
+  if (/^(?:please\s+)?(?:local\s+mode|local\s+ai\s+mode|offline\s+mode|local\s+thinking|mode\s+b)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_b" };
+  }
+  // "cloud mode" / "connected mode" / "online mode" — switch to Mode C
+  if (/^(?:please\s+)?(?:cloud\s+mode|connected\s+mode|online\s+mode|connected\s+ai\s+mode|mode\s+c)$/i.test(clean)) {
+    return { action: "work_mode", value: "mode_c" };
+  }
+  // "what mode am I in" / "current mode" — report current mode
+  if (/^(?:please\s+)?(?:what\s+mode\s+am\s+I\s+in|current\s+mode|what\s+mode\s+is\s+on|show\s+mode)$/i.test(clean)) {
+    return { action: "work_mode", value: "status" };
+  }
+  // "ask locally" / "ask the local model [question]" — local AI query
+  const askLocal = /^(?:please\s+)?(?:ask\s+(?:the\s+)?(?:local\s+(?:model|ai)?|locally)|ask\s+offline|answer\s+locally|think\s+locally|local\s+answer)(?:\s+(.{2,200}))?$/i.exec(clean);
+  if (askLocal) return { action: "local_ask", value: askLocal[1] ? askLocal[1].trim() : "" };
+  // "what can you do locally" — local AI capability report
+  if (/^(?:please\s+)?(?:what\s+can\s+you\s+do\s+locally|local\s+capabilities|what\s+can\s+you\s+do\s+offline|offline\s+capabilities)$/i.test(clean)) {
+    return { action: "local_status", value: "" };
+  }
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {
     const token = clickNumber[1].toLowerCase();
