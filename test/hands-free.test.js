@@ -190,6 +190,27 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 11: multilingual language switching is deterministic", () => {
+  assert.deepEqual(parse("switch to Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("switch to Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("switch to Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("switch to English"), { action: "language", value: "en" });
+  assert.deepEqual(parse("switch to English India"), { action: "language", value: "en-IN" });
+  assert.deepEqual(parse("use Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("use Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("use Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("set language to Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("change language to Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("select language to Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("speak in Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("talk in Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("speak in Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("what language"), { action: "language", value: "status" });
+  assert.deepEqual(parse("current language"), { action: "language", value: "status" });
+  assert.deepEqual(parse("language status"), { action: "language", value: "status" });
+  // Ensure "switch to Notepad" still routes to focus, not language
+  assert.deepEqual(parse("switch to Notepad"), { action: "focus", value: "Notepad" });
+});
 test("batch 10: premium UI/UX controls are deterministic", () => {
   assert.deepEqual(parse("dark theme"), { action: "ui", value: "theme_dark" });
   assert.deepEqual(parse("light theme"), { action: "ui", value: "theme_light" });

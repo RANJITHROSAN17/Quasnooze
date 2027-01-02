@@ -219,6 +219,17 @@ export function parseComputerCommand(raw) {
   if (/^(?:please\s+)?(?:stop|exit|disable|turn\s+off|deactivate|cancel)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
     return { action: "teach_me", value: "off" };
   }
+  // Language switch guard: must precede the focus-window handler so
+  // "switch to Tamil" is not captured as focusing a window named "Tamil".
+  {
+    const langGuard = /^(?:please\s+)?(?:switch\s+(?:to|language\s+to)|speak\s+in|talk\s+in)\s+(english|english\s+india|tamil|hindi|kannada)$/i.test(clean);
+    if (langGuard) {
+      const m = /^(?:please\s+)?(?:switch\s+(?:to|language\s+to)|speak\s+in|talk\s+in)\s+(english|english\s+india|tamil|hindi|kannada)$/i.exec(clean);
+      const lang = m[1].toLowerCase().replace(/\s+/g, "-");
+      const map = { english: "en", "english-india": "en-IN", tamil: "ta-IN", hindi: "hi-IN", kannada: "kn-IN" };
+      return { action: "language", value: map[lang] || lang };
+    }
+  }
   // Focus/Zen mode guard: must precede the focus-window handler so
   // "focus mode" is not captured as focusing a window named "mode".
   if (/^(?:please\s+)?(?:focus\s+mode|zen\s+mode|distraction\s+free\s+mode|minimal\s+mode)$/i.test(clean)) {
@@ -454,6 +465,26 @@ export function parseComputerCommand(raw) {
   }
   if (/^(?:please\s+)?(?:exit\s+focus\s+mode|exit\s+zen\s+mode|exit\s+distraction\s+free|disable\s+focus\s+mode)$/i.test(clean)) {
     return { action: "ui", value: "focus_mode_off" };
+  }
+
+  // === BATCH 11: Multilingual language switching ===
+  // "switch to Tamil" / "use Hindi" / "set language to Kannada"
+  const langSwitch = /^(?:please\s+)?(?:switch\s+(?:to|language\s+to)|use|set\s+language\s+to|change\s+language\s+to|select\s+language\s+to)\s+(english|tamil|hindi|kannada|english\s+india)$/i.exec(clean);
+  if (langSwitch) {
+    const lang = langSwitch[1].toLowerCase().replace(/\s+/g, "-");
+    const map = { english: "en", "english-india": "en-IN", tamil: "ta-IN", hindi: "hi-IN", kannada: "kn-IN" };
+    return { action: "language", value: map[lang] || lang };
+  }
+  // "speak in Tamil" / "talk in Hindi"
+  const speakIn = /^(?:please\s+)?(?:speak|talk|say)\s+in\s+(english|tamil|hindi|kannada)$/i.exec(clean);
+  if (speakIn) {
+    const lang = speakIn[1].toLowerCase();
+    const map = { english: "en", tamil: "ta-IN", hindi: "hi-IN", kannada: "kn-IN" };
+    return { action: "language", value: map[lang] || lang };
+  }
+  // "what language" / "current language"
+  if (/^(?:please\s+)?(?:what\s+language|current\s+language|what\s+language\s+are\s+you\s+using|language\s+status)$/i.test(clean)) {
+    return { action: "language", value: "status" };
   }
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {

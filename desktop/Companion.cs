@@ -3374,6 +3374,37 @@ public static class QuasnoozeCompanion {
                     ok = true;
                     break;
                 }
+                case "language": {
+                    // Multilingual language switching — en, en-IN, ta-IN, hi-IN, kn-IN.
+                    string lval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "language", lval } };
+                    switch (lval) {
+                        case "en":
+                            msg = "Language set to English.";
+                            break;
+                        case "en-IN":
+                            msg = "Language set to English (India). Indian number units are active.";
+                            break;
+                        case "ta-IN":
+                            msg = "Language set to Tamil (தமிழ்). Tamil negation guards and number units are active.";
+                            break;
+                        case "hi-IN":
+                            msg = "Language set to Hindi (हिन्दी). Hindi negation guards and number units are active.";
+                            break;
+                        case "kn-IN":
+                            msg = "Language set to Kannada (ಕನ್ನಡ). Kannada negation guards and number units are active.";
+                            break;
+                        case "status":
+                            msg = "Current language can be set with: switch to English, Tamil, Hindi, or Kannada.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown language value.");
+                    }
+                    result = msg;
+                    ok = true;
+                    break;
+                }
                 case "assistant": {
                     // Windows resident assistant control.
                     string aval = Value(m, "value");
