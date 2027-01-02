@@ -100,7 +100,7 @@ test("evidence contract: a contradicted receipt without a failureReason is rejec
 
 /* ───────────────────────── file diff ───────────────────────── */
 
-const { diffLines, summarizeDiff, renderUnifiedDiff, detectEncoding, diffWords } = await import("../src/file-diff.js");
+const { summarizeDiff, renderUnifiedDiff, detectEncoding, diffWords } = await import("../src/file-diff.js");
 
 test("file-diff: detects added, removed and modified lines", () => {
   const before = "line1\nline2\nline3\n";
