@@ -122,7 +122,13 @@ function checkPackage(pack) {
   // compressed after comment trims). The budget rises to 1 MiB + 148 KiB
   // (1,200,128 bytes) with that measurement recorded here; beyond this, trim.
   // npm CLIs on Windows: 1,200,914 bytes packed, so 1 MiB + 152 KiB.
-  assert.ok(pack.size > 0 && pack.size < 1_204_224, `tarball is ${pack.size} bytes`);
+  // Verification Playground design parity with the landing page (Instrument
+  // Sans in public/assets/fonts/ + restyled public/verify.html): measured
+  // 1,233,851 bytes packed on main (delta +32,937 vs the last recording,
+  // including upstream growth since). The budget rises to
+  // 1 MiB + 184 KiB (1,236,992 bytes) with that measurement recorded here;
+  // beyond this, trim.
+  assert.ok(pack.size > 0 && pack.size < 1_236_992, `tarball is ${pack.size} bytes`);
   const paths = pack.files.map(file => file.path);
   for (const path of paths) {
     assert.ok(!/(^|\/)(data|test|\.github)(\/|$)/.test(path), `local/development state bundled: ${path}`);
