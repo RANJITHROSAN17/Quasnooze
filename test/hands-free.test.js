@@ -190,6 +190,22 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 6: Teach Me Mode toggles and how-to guidance", () => {
+  assert.deepEqual(parse("teach me"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("start teach me"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("enable teach mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("turn on teach me mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("guide mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("stop teach me"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("exit teach mode"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("disable teach mode"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("how do I open Notepad"), { action: "teach_how", value: "open Notepad" });
+  assert.deepEqual(parse("how to close a window"), { action: "teach_how", value: "close a window" });
+  assert.deepEqual(parse("show me how to type text"), { action: "teach_how", value: "type text" });
+  assert.deepEqual(parse("explain how to take a screenshot"), { action: "teach_how", value: "take a screenshot" });
+  assert.deepEqual(parse("guide me through opening Paint"), { action: "teach_how", value: "opening Paint" });
+  assert.deepEqual(parse("teach me how to click"), { action: "teach_how", value: "click" });
+});
 test("batch 4: macro/routine triggers are deterministic, not AI", () => {
   assert.deepEqual(parse("run morning routine"), { action: "run_macro", value: "morning" });
   assert.deepEqual(parse("run the morning routine"), { action: "run_macro", value: "morning" });

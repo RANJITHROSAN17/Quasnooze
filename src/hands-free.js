@@ -200,6 +200,14 @@ export function parseComputerCommand(raw) {
   // previously "start work mode" matched the app pattern and failed).
   if (/^(?:start|enable|activate)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "on" };
   if (/^(?:stop|disable|deactivate|end)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "off" };
+  // Teach Me Mode guards: must be checked before the launch handler so
+  // "start teach me" doesn't get captured as a launch of "teach me".
+  if (/^(?:please\s+)?(?:start|enable|turn\s+on|activate)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
+    return { action: "teach_me", value: "on" };
+  }
+  if (/^(?:please\s+)?(?:stop|exit|disable|turn\s+off|deactivate|cancel)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
+    return { action: "teach_me", value: "off" };
+  }
   const app = /^(open|launch|start|switch to|focus) (.{1,60})$/i.exec(clean);
   if (app && validAppName(app[2]) && !APP_BANNED.test(app[2])) {
     return { action: /^(open|launch|start)$/i.test(app[1]) ? "launch" : "focus", value: app[2].trim() };
@@ -280,6 +288,25 @@ export function parseComputerCommand(raw) {
   if (/^(?:please\s+)?(?:clear|hide|dismiss|remove)(?:\s+the)?\s+(?:numbers|numbered\s+controls|overlay|labels|highlights)$/i.test(clean)) {
     return { action: "clear_numbers", value: "" };
   }
+
+  // === BATCH 6: Teach Me Mode ===
+  // Deterministic mode that explains how to perform an action. No AI needed.
+  // Bare "teach me" / "teach mode" / "guide mode" — toggle on
+  if (/^(?:please\s+)?(?:teach\s+me|teach\s+mode|guide\s+mode|learning\s+mode)$/i.test(clean)) {
+    return { action: "teach_me", value: "on" };
+  }
+  // "start teach me" / "enable teach mode" — toggle on (checked before launch)
+  if (/^(?:please\s+)?(?:start|enable|turn\s+on|activate)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
+    return { action: "teach_me", value: "on" };
+  }
+  // "stop teach me" / "exit teach mode" / "disable teach me" — toggle off
+  if (/^(?:please\s+)?(?:stop|exit|disable|turn\s+off|deactivate|cancel)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
+    return { action: "teach_me", value: "off" };
+  }
+  // "how do I <action>" / "how to <action>" / "show me how to <action>"
+  // Routes to the teach engine with the action description.
+  const howTo = /^(?:please\s+)?(?:how\s+(?:do\s+I|to)|show\s+me\s+how\s+to|explain\s+how\s+to|guide\s+me\s+through|teach\s+me\s+how\s+to)\s+(.{2,120})$/i.exec(clean);
+  if (howTo) return { action: "teach_how", value: howTo[1].trim() };
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {
     const token = clickNumber[1].toLowerCase();

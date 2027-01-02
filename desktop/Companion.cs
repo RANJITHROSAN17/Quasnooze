@@ -1045,6 +1045,85 @@ public static partial class QuasnoozeScreen {
         return new Dictionary<string, object> { { "cleared", true } };
     }
 
+    // Deterministic step-by-step guidance for common computer actions.
+    // No AI involved — each step maps to a known command the user can say.
+    static string BuildTeachSteps(string action) {
+        string a = action.ToLower().Trim();
+        if (a.Contains("open") && (a.Contains("notepad") || a.Contains("paint") || a.Contains("calculator") || a.Contains("settings") || a.Contains("explorer"))) {
+            string app = action.Trim();
+            return "To open " + app + ":\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"open " + app + "\".\n"
+                 + "3. Quasnooze will launch it and confirm.\n"
+                 + "Tip: you can also say \"start " + app + "\".";
+        }
+        if (a.Contains("close") && (a.Contains("window") || a.Contains("notepad") || a.Contains("paint") || a.Contains("chrome") || a.Contains("edge"))) {
+            return "To close a window:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"close " + action.Trim() + "\".\n"
+                 + "3. Quasnooze will confirm before closing.\n"
+                 + "Tip: for the current window, say \"close this window\".";
+        }
+        if (a.Contains("type") || a.Contains("write") || a.Contains("dictate")) {
+            return "To type text:\n"
+                 + "1. Focus the window where you want to type.\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"type <your text>\".\n"
+                 + "4. Quasnooze will type it and confirm.\n"
+                 + "Tip: to open an app and type, say \"open Notepad and type hello\".";
+        }
+        if (a.Contains("screenshot") || a.Contains("capture")) {
+            return "To take a screenshot:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"take a screenshot\" or \"screenshot\".\n"
+                 + "3. Quasnooze will capture the screen and save it.\n"
+                 + "The file path will be shown in the response.";
+        }
+        if (a.Contains("minimi") || a.Contains("minimize")) {
+            return "To minimise a window:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"minimise <app name>\" or \"minimise this window\".\n"
+                 + "3. Quasnooze will minimise the window and confirm.";
+        }
+        if (a.Contains("maximize") || a.Contains("maximi")) {
+            return "To maximise a window:\n"
+                 + "1. Make the window you want to enlarge the foreground window.\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"maximize this window\" or \"maximize <app name>\".\n"
+                 + "4. Quasnooze will maximise the window and confirm.";
+        }
+        if (a.Contains("search") && a.Contains("web")) {
+            return "To search the web:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"search the web for <your query>\".\n"
+                 + "3. Quasnooze will open your browser and perform the search.\n"
+                 + "Tip: you can also say \"open Google and search for <query>\".";
+        }
+        if (a.Contains("copy") || a.Contains("paste") || a.Contains("cut")) {
+            string verb = a.Contains("copy") ? "copy" : (a.Contains("paste") ? "paste" : "cut");
+            string shortcut = verb == "copy" ? "ctrl+c" : (verb == "paste" ? "ctrl+v" : "ctrl+x");
+            return "To " + verb + " text:\n"
+                 + "1. Select the text you want to " + verb + ".\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"" + verb + "\".\n"
+                 + "Quasnooze sends the " + shortcut + " shortcut to the focused window.";
+        }
+        if (a.Contains("folder")) {
+            return "To work with folders:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. To create: say \"create a folder [called <name>]\".\n"
+                 + "3. To open: say \"open folder\" or \"open Documents\".\n"
+                 + "4. To delete: say \"delete folder\".";
+        }
+        // Generic fallback — still deterministic, guides through the workflow
+        return "To do \"" + action + "\":\n"
+             + "1. Say \"Computer\" to wake Quasnooze.\n"
+             + "2. Describe the action in plain words.\n"
+             + "3. If Quasnooze knows the action, it will execute it deterministically.\n"
+             + "4. If it needs more detail, it will ask a clarifying question.\n"
+             + "Tip: try \"show numbers\" to see clickable controls with numbered labels.";
+    }
+
     static List<Tuple<System.Drawing.Point, int, IntPtr, string>> CollectClickableTargets() {
         var list = new List<Tuple<System.Drawing.Point, int, IntPtr, string>>();
         try {
@@ -3076,6 +3155,27 @@ public static class QuasnoozeCompanion {
                     var cleared = QuasnoozeScreen.ClearNumberedOverlay();
                     data = cleared; ok = true;
                     result = "Cleared the numbered controls overlay.";
+                    break;
+                }
+                case "teach_me": {
+                    string tval = Value(m, "value");
+                    bool on = tval == "on";
+                    data = new Dictionary<string, object> { { "teach_mode", on } };
+                    result = on
+                        ? "Teach Me Mode is on. Say \"how do I <action>\" and I will walk you through it step by step."
+                        : "Teach Me Mode is off.";
+                    ok = true;
+                    break;
+                }
+                case "teach_how": {
+                    string action = Value(m, "value");
+                    // Deterministic, no-AI step-by-step guidance built from
+                    // known command patterns. Each step names the exact
+                    // utterance the user should say next.
+                    string steps = BuildTeachSteps(action);
+                    data = new Dictionary<string, object> { { "action", action }, { "steps", steps } };
+                    result = steps;
+                    ok = true;
                     break;
                 }
                 case "click_element": {
