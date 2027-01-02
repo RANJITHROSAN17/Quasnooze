@@ -219,6 +219,11 @@ export function parseComputerCommand(raw) {
   if (/^(?:please\s+)?(?:stop|exit|disable|turn\s+off|deactivate|cancel)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
     return { action: "teach_me", value: "off" };
   }
+  // Focus/Zen mode guard: must precede the focus-window handler so
+  // "focus mode" is not captured as focusing a window named "mode".
+  if (/^(?:please\s+)?(?:focus\s+mode|zen\s+mode|distraction\s+free\s+mode|minimal\s+mode)$/i.test(clean)) {
+    return { action: "ui", value: "focus_mode_on" };
+  }
   const app = /^(open|launch|start|switch to|focus) (.{1,60})$/i.exec(clean);
   if (app && validAppName(app[2]) && !APP_BANNED.test(app[2])) {
     return { action: /^(open|launch|start)$/i.test(app[1]) ? "launch" : "focus", value: app[2].trim() };
@@ -389,6 +394,66 @@ export function parseComputerCommand(raw) {
   // Assistant status
   if (/^(?:please\s+)?(?:is\s+(?:the\s+)?(?:quasnooze|assistant)\s+(?:running|active|on)|assistant\s+status|quasnooze\s+status)$/i.test(clean)) {
     return { action: "assistant", value: "status" };
+  }
+
+  // === BATCH 10: Premium UI/UX ===
+  // Theme switching (distinct from display brightness/dark-mode display actions)
+  if (/^(?:please\s+)?(?:dark\s+theme|dark\s+mode\s+theme|switch\s+to\s+dark\s+theme|use\s+dark\s+theme)$/i.test(clean)) {
+    return { action: "ui", value: "theme_dark" };
+  }
+  if (/^(?:please\s+)?(?:light\s+theme|light\s+mode\s+theme|switch\s+to\s+light\s+theme|use\s+light\s+theme)$/i.test(clean)) {
+    return { action: "ui", value: "theme_light" };
+  }
+  if (/^(?:please\s+)?(?:toggle\s+(?:the\s+)?(?:theme|color\s+theme)|switch\s+theme)$/i.test(clean)) {
+    return { action: "ui", value: "theme_toggle" };
+  }
+  // Font size
+  if (/^(?:please\s+)?(?:increase|larger|bigger|up)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean) || /^(?:please\s+)?big\s+(?:text|font)$/i.test(clean)) {
+    return { action: "ui", value: "font_up" };
+  }
+  if (/^(?:please\s+)?(?:decrease|smaller|down)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean) || /^(?:please\s+)?small\s+(?:text|font)$/i.test(clean)) {
+    return { action: "ui", value: "font_down" };
+  }
+  if (/^(?:please\s+)?(?:reset|default)\s+(?:the\s+)?(?:font\s+size|text\s+size|text)$/i.test(clean)) {
+    return { action: "ui", value: "font_reset" };
+  }
+  // Animations
+  if (/^(?:please\s+)?(?:enable|turn\s+on|activate)\s+animations$/i.test(clean)) {
+    return { action: "ui", value: "animations_on" };
+  }
+  if (/^(?:please\s+)?(?:disable|turn\s+off|deactivate)\s+animations$/i.test(clean)) {
+    return { action: "ui", value: "animations_off" };
+  }
+  if (/^(?:please\s+)?toggle\s+(?:the\s+)?animations$/i.test(clean)) {
+    return { action: "ui", value: "animations_toggle" };
+  }
+  // High contrast
+  if (/^(?:please\s+)?(?:enable|turn\s+on|activate)?\s*(?:high\s+contrast|contrast)$/i.test(clean)) {
+    return { action: "ui", value: "contrast_on" };
+  }
+  if (/^(?:please\s+)?(?:disable|turn\s+off|deactivate)\s+(?:high\s+contrast|contrast)$/i.test(clean)) {
+    return { action: "ui", value: "contrast_off" };
+  }
+  if (/^(?:please\s+)?toggle\s+(?:the\s+)?(?:high\s+contrast|contrast)$/i.test(clean)) {
+    return { action: "ui", value: "contrast_toggle" };
+  }
+  // Cursor size
+  if (/^(?:please\s+)?(?:big|large|enlarge)\s+(?:the\s+)?cursor$/i.test(clean)) {
+    return { action: "ui", value: "cursor_big" };
+  }
+  if (/^(?:please\s+)?(?:small|reduce|shrink)\s+(?:the\s+)?cursor$/i.test(clean)) {
+    return { action: "ui", value: "cursor_small" };
+  }
+  // Keyboard shortcuts help
+  if (/^(?:please\s+)?(?:show|display|list|what\s+are)\s+(?:the\s+)?(?:keyboard\s+)?(?:shortcuts|keyboard\s+shortcuts)$/i.test(clean) || /^(?:please\s+)?keyboard\s+help$/i.test(clean)) {
+    return { action: "ui", value: "shortcuts" };
+  }
+  // Focus/Zen mode (disambiguate from focus window)
+  if (/^(?:please\s+)?(?:focus\s+mode|zen\s+mode|distraction\s+free\s+mode|minimal\s+mode)$/i.test(clean)) {
+    return { action: "ui", value: "focus_mode_on" };
+  }
+  if (/^(?:please\s+)?(?:exit\s+focus\s+mode|exit\s+zen\s+mode|exit\s+distraction\s+free|disable\s+focus\s+mode)$/i.test(clean)) {
+    return { action: "ui", value: "focus_mode_off" };
   }
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {

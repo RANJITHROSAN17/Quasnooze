@@ -3309,6 +3309,71 @@ public static class QuasnoozeCompanion {
                     ok = true;
                     break;
                 }
+                case "ui": {
+                    // Premium UI/UX controls — theme, font, animations,
+                    // contrast, cursor, shortcuts, focus mode.
+                    string uval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "action", uval } };
+                    switch (uval) {
+                        case "theme_dark":
+                            msg = "Switched to the dark theme. The interface is now in cosmic dark mode.";
+                            break;
+                        case "theme_light":
+                            msg = "Switched to the light theme. The interface is now in light mode.";
+                            break;
+                        case "theme_toggle":
+                            msg = "Theme toggled. Use \"dark theme\" or \"light theme\" to set it explicitly.";
+                            break;
+                        case "font_up":
+                            msg = "Font size increased. The interface text is now larger.";
+                            break;
+                        case "font_down":
+                            msg = "Font size decreased. The interface text is now smaller.";
+                            break;
+                        case "font_reset":
+                            msg = "Font size reset to default.";
+                            break;
+                        case "animations_on":
+                            msg = "Animations enabled. Transitions and motion are now active.";
+                            break;
+                        case "animations_off":
+                            msg = "Animations disabled. Transitions are now reduced for faster response.";
+                            break;
+                        case "animations_toggle":
+                            msg = "Animation toggle sent to the interface.";
+                            break;
+                        case "contrast_on":
+                            msg = "High contrast enabled for better readability.";
+                            break;
+                        case "contrast_off":
+                            msg = "High contrast disabled.";
+                            break;
+                        case "contrast_toggle":
+                            msg = "High contrast toggle sent to the interface.";
+                            break;
+                        case "cursor_big":
+                            msg = "Cursor size increased. The pointer is now larger and easier to see.";
+                            break;
+                        case "cursor_small":
+                            msg = "Cursor size decreased. The pointer is now smaller.";
+                            break;
+                        case "shortcuts":
+                            msg = "Keyboard shortcuts: Ctrl+Alt+P summons Quasnooze, Ctrl+Alt+D dictates, Ctrl+Alt+M mutes. See the docs for the full list.";
+                            break;
+                        case "focus_mode_on":
+                            msg = "Focus mode is on. Distractions are hidden for a clean working surface.";
+                            break;
+                        case "focus_mode_off":
+                            msg = "Focus mode is off. All panels are restored.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown UI action.");
+                    }
+                    result = msg;
+                    ok = true;
+                    break;
+                }
                 case "assistant": {
                     // Windows resident assistant control.
                     string aval = Value(m, "value");

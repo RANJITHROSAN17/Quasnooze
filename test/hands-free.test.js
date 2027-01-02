@@ -190,6 +190,32 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 10: premium UI/UX controls are deterministic", () => {
+  assert.deepEqual(parse("dark theme"), { action: "ui", value: "theme_dark" });
+  assert.deepEqual(parse("light theme"), { action: "ui", value: "theme_light" });
+  assert.deepEqual(parse("toggle theme"), { action: "ui", value: "theme_toggle" });
+  assert.deepEqual(parse("switch theme"), { action: "ui", value: "theme_toggle" });
+  assert.deepEqual(parse("increase font size"), { action: "ui", value: "font_up" });
+  assert.deepEqual(parse("decrease font size"), { action: "ui", value: "font_down" });
+  assert.deepEqual(parse("reset font size"), { action: "ui", value: "font_reset" });
+  assert.deepEqual(parse("big text"), { action: "ui", value: "font_up" });
+  assert.deepEqual(parse("small text"), { action: "ui", value: "font_down" });
+  assert.deepEqual(parse("enable animations"), { action: "ui", value: "animations_on" });
+  assert.deepEqual(parse("disable animations"), { action: "ui", value: "animations_off" });
+  assert.deepEqual(parse("toggle animations"), { action: "ui", value: "animations_toggle" });
+  assert.deepEqual(parse("high contrast"), { action: "ui", value: "contrast_on" });
+  assert.deepEqual(parse("toggle contrast"), { action: "ui", value: "contrast_toggle" });
+  assert.deepEqual(parse("big cursor"), { action: "ui", value: "cursor_big" });
+  assert.deepEqual(parse("small cursor"), { action: "ui", value: "cursor_small" });
+  assert.deepEqual(parse("show keyboard shortcuts"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("show shortcuts"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("keyboard help"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("focus mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("zen mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("distraction free mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("exit focus mode"), { action: "ui", value: "focus_mode_off" });
+  assert.deepEqual(parse("exit zen mode"), { action: "ui", value: "focus_mode_off" });
+});
 test("batch 9: Windows resident assistant controls are deterministic", () => {
   assert.deepEqual(parse("summon quasnooze"), { action: "assistant", value: "summon" });
   assert.deepEqual(parse("wake the assistant"), { action: "assistant", value: "summon" });
