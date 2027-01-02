@@ -1217,9 +1217,19 @@ public static class QuasnoozeCompanion {
     static Form ChatWindow;
     static ListBox ChatHistory;
     static TextBox ChatInput;
+    static Label ChatDraft, ChatState, ChatTimers, ChatHint, ShortcutHint;
+    static Panel ChatStarters;
+    static string ChatTimerSignature = "";
+    static System.Windows.Forms.Timer ChatTickTimer;
+    static readonly List<string> ChatQueue = new List<string>();
+    static readonly List<TimerSnapshot> CurrentTimers = new List<TimerSnapshot>();
+
+    sealed class TimerSnapshot {
+        public readonly string Label;
+        public long EndsAt;
+        public TimerSnapshot(string label, long endsAt) { Label = label; EndsAt = endsAt; }
+    }
     static readonly List<string> HistoryLines = new List<string>();
-    static Label ShortcutHint;
-    static Label ChatDraft;
     static Form SettingsWindow;
     static Label SettingsVoiceLabel, SettingsWakeLabel, SettingsModelLabel, SettingsMicLabel, SettingsDictationLabel;
     static ComboBox HoldKeyPicker;
@@ -2018,10 +2028,11 @@ public static class QuasnoozeCompanion {
         object raw;
         if (!m.TryGetValue("items", out raw) || raw == null) { PulseRibbon.SetTimerChip("", 0); return; }
         var list = raw as System.Collections.ArrayList;
-        if (list == null || list.Count == 0) { PulseRibbon.SetTimerChip("", 0); return; }
+        if (list == null || list.Count == 0) { CurrentTimers.Clear(); PulseRibbon.SetTimerChip("", 0); return; }
         string bestLabel = "";
         long bestEnds = 0;
         long nowMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        CurrentTimers.Clear();
         foreach (Dictionary<string, object> entry in list.OfType<Dictionary<string, object>>()) {
             long ends;
             if (!Int64.TryParse(Value(entry, "endsAt"), out ends)) {
@@ -2030,9 +2041,11 @@ public static class QuasnoozeCompanion {
                 ends = (long)d;
             }
             if (ends <= nowMs) continue;
+            string label = Value(entry, "label");
+            CurrentTimers.Add(new TimerSnapshot(label, ends));
             if (bestEnds == 0 || ends < bestEnds) {
                 bestEnds = ends;
-                bestLabel = Value(entry, "label");
+                bestLabel = label;
             }
         }
         PulseRibbon.SetTimerChip(bestLabel, bestEnds);
@@ -2755,31 +2768,77 @@ public static class QuasnoozeCompanion {
         if (SettingsModelLabel != null) SettingsModelLabel.Text = BrainProvider + (BrainLocal.Length > 0 ? " (" + BrainLocal + ")" : "") + " · " + BrainModel;
     }
     static void SubmitChat() {
-        if (SendCommand(ChatInput.Text)) ChatInput.Clear();
-        else if (!Working) ChatDraft.Text = !Connected ? "Disconnected. Your draft is still here." : "Enter a message to send.";
+        string text = ChatInput.Text.Trim();
+        if (text.Length == 0) { ChatInput.Focus(); return; }
+        // Busy-but-listening: while working or awaiting approval, queue the
+        // message instead of dropping the draft. DrainChatQueue sends it next.
+        if (Working || !string.IsNullOrEmpty(Approval)) {
+            if (ChatQueue.Count >= 6) {
+                ChatDraft.Text = "Queue is full. Wait for the current request, then send again.";
+                ChatInput.Focus();
+                return;
+            }
+            ChatQueue.Add(text);
+            SetDeckUnread(ChatQueue.Count);
+            ChatDraft.Text = "Queued: " + string.Join("  ·  ", ChatQueue.Select((q, i) => "Q" + (i + 1) + ": " + q));
+            ChatInput.Clear();
+            ChatInput.Focus();
+            return;
+        }
+        if (SendCommand(text)) { ChatInput.Clear(); ChatDraft.Text = ""; }
+        else ChatDraft.Text = !Connected ? "Disconnected. Your draft is still here." : "Enter a message to send.";
         ChatInput.Focus();
     }
     static void ShowChat() {
-        // Compact native chat (same theme as the widget): shared history,
-        // multiline input, Enter to send / Shift+Enter newline / Esc dismiss.
-        // The browser dashboard stays available from the tray when wanted.
+        // Deck window: a genuinely large, resizable conversation surface.
+        // Shared history, multiline input, Enter to send / Shift+Enter newline,
+        // Esc dismisses, start prompts, an explicit queue while busy, live timer
+        // chips and a minimize-to-ribbon state with an unread badge. The browser
+        // dashboard stays available from the tray when wanted.
         Post(() => {
+            if (ChatWindow != null && !ChatWindow.IsDisposed) {
+                // Already open: bring it forward, clear any docked-unread badge.
+                ChatWindow.BringToFront();
+                if (ChatWindow.WindowState == FormWindowState.Minimized) ChatWindow.WindowState = FormWindowState.Normal;
+                SetDeckUnread(0);
+                ChatWindow.Show();
+                ChatWindow.Activate();
+                if (ChatInput != null && !ChatInput.IsDisposed) ChatInput.Focus();
+                return;
+            }
             if (ChatWindow == null || ChatWindow.IsDisposed) {
-                ChatWindow = new Form { Text = "Quasnooze chat", ClientSize = new Size(456, 536), KeyPreview = true, FormBorderStyle = FormBorderStyle.SizableToolWindow, MinimumSize = new Size(360, 420), TopMost = true, BackColor = Color.FromArgb(9, 13, 27), ForeColor = Color.White, Font = new Font("Segoe UI", 10), StartPosition = FormStartPosition.Manual };
+                ChatWindow = new Form { Text = "Quasnooze chat", ClientSize = new Size(720, 720), KeyPreview = true, FormBorderStyle = FormBorderStyle.SizableToolWindow, MinimumSize = new Size(480, 520), TopMost = true, BackColor = Color.FromArgb(9, 13, 27), ForeColor = Color.White, Font = new Font("Segoe UI", 10), StartPosition = FormStartPosition.Manual, MinimizeBox = true, MaximizeBox = true };
                 PlaceCompanion(ChatWindow, Screen.FromControl(Window).WorkingArea);
-                var title = new Label { Text = "Chat", AutoSize = true, ForeColor = Cyan, Font = new Font("Segoe UI", 11, FontStyle.Bold) };
+                ChatTimerSignature = "";
+                var title = new Label { Text = "Quasnooze chat", AutoSize = true, ForeColor = Cyan, Font = new Font("Segoe UI", 12, FontStyle.Bold), AccessibleName = "Quasnooze chat" };
                 Color surface = Color.FromArgb(18, 28, 46);
                 ChatHistory = new ListBox { AccessibleName = "Conversation history", IntegralHeight = false, HorizontalScrollbar = true, BackColor = surface, ForeColor = Color.FromArgb(220, 231, 247), BorderStyle = BorderStyle.FixedSingle };
                 ChatHistory.DoubleClick += (s,e) => ReadAnswer(ChatHistory);
                 ChatDraft = new Label { AutoEllipsis = true, ForeColor = Color.FromArgb(170, 192, 216), Font = new Font("Segoe UI", 9) };
-                ChatInput = new TextBox { AccessibleName = "Message Quasnooze", Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, MaxLength = 2000, BackColor = surface, ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+                ChatInput = new TextBox { AccessibleName = "Message Quasnooze", Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, MaxLength = 4000, BackColor = surface, ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
                 ChatInput.KeyDown += (s, e) => {
                     if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; SubmitChat(); }
                 };
                 ChatWindow.KeyDown += (s, e) => {
                     if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; ChatWindow.Hide(); }
                 };
-                var send = new Button { Text = "Send", BackColor = Cyan, ForeColor = ChatWindow.BackColor };
+                // Status strip: context, model and any active reminder timers.
+                ChatState = new Label { Text = "Context: this folder · bounded desktop tools", AutoSize = true, ForeColor = Color.FromArgb(170, 192, 216), Font = new Font("Segoe UI", 9), Location = new Point(12, 34) };
+                ChatTimers = new Label { Text = "", AutoSize = true, ForeColor = Cyan, Font = new Font("Segoe UI", 9, FontStyle.Bold), Location = new Point(12, 50), Visible = false };
+                // Starter prompts for an instant first move.
+                ChatHint = new Label { Text = "Try", AutoSize = true, ForeColor = Color.FromArgb(148, 163, 184), Font = new Font("Segoe UI", 9), Location = new Point(12, 66), Visible = false };
+                ChatStarters = new Panel { Location = new Point(46, 64), Size = new Size(660, 80), AutoSize = false, Name = "chatStarters" };
+                string[] starterTexts = { "What can you do here?", "What is in this folder?", "Remind me to check the build in 20 minutes", "Which apps are running?" };
+                for (int i = 0; i < starterTexts.Length; i++) {
+                    var starter = new Button { Text = starterTexts[i], FlatStyle = FlatStyle.Flat, ForeColor = Color.White, Size = new Size(318, 26) };
+                    starter.FlatAppearance.BorderColor = Color.FromArgb(65, 92, 118);
+                    starter.BackColor = surface;
+                    starter.Location = new Point((i % 2) * 322, (i / 2) * 32);
+                    starter.Click += (s, e) => { ChatInput.Text = starter.Text; SubmitChat(); };
+                    ChatStarters.Controls.Add(starter);
+                }
+                ChatStarters.Visible = false;
+                var send = new Button { Text = "Send", BackColor = Cyan, ForeColor = ChatWindow.BackColor, AccessibleName = "Send message" };
                 send.Click += (s, e) => SubmitChat();
                 var stop = new Button { Text = "Stop voice", AccessibleName = "Stop speaking" };
                 stop.Click += (s, e) => StopSpeaking();
@@ -2799,16 +2858,24 @@ public static class QuasnoozeCompanion {
                 var chatMenu = new ContextMenuStrip();
                 chatMenu.Items.Add("Copy line", null, (s, e) => CopySelectedHistory(ChatHistory));
                 ChatHistory.ContextMenuStrip = chatMenu;
-                ChatWindow.Controls.AddRange(new Control[] { title, ChatHistory, ChatDraft, ChatInput, send, stop, attach, fresh });
+                // Starters only when the history is empty.
+                ChatHistory.SelectedIndexChanged += (s, e) => UpdateChatStarters();
+                ChatWindow.Controls.AddRange(new Control[] { title, ChatState, ChatTimers, ChatHint, ChatStarters, ChatHistory, ChatDraft, ChatInput, send, stop, attach, fresh });
                 // Lay out against the client area so window borders never cover controls.
                 Action arrange = () => {
                     int w = ChatWindow.ClientSize.Width, h = ChatWindow.ClientSize.Height;
-                    int top = w < 410 ? 40 : 10;
-                    title.Location = new Point(12, top == 40 ? 9 : 15);
-                    ChatAi.SetBounds(w - 306, top, 138, 32);
-                    attach.SetBounds(w - 162, top, 80, 32);
-                    fresh.SetBounds(w - 76, top, 64, 32);
-                    ChatHistory.SetBounds(12, top + 42, w - 24, Math.Max(60, h - top - 164));
+                    int top = w < 410 ? 40 : 12;
+                    title.Location = new Point(12, top == 40 ? 9 : 12);
+                    ChatAi.SetBounds(w - 306, top, 138, 30);
+                    attach.SetBounds(w - 162, top, 80, 30);
+                    fresh.SetBounds(w - 76, top, 64, 30);
+                    bool showStarters = ChatHistory.Items.Count == 0;
+                    ChatHint.Visible = showStarters;
+                    if (ChatStarters != null) ChatStarters.Visible = showStarters;
+                    ChatState.SetBounds(12, 34, w - 24, 18);
+                    ChatTimers.SetBounds(12, 50, w - 24, 18);
+                    int historyTop = showStarters ? 144 : 68;
+                    ChatHistory.SetBounds(12, historyTop, w - 24, Math.Max(80, h - historyTop - 158));
                     ChatDraft.SetBounds(12, h - 116, w - 24, 24);
                     ChatInput.SetBounds(12, h - 86, w - 130, 74);
                     send.SetBounds(w - 110, h - 86, 98, 34);
@@ -2817,13 +2884,81 @@ public static class QuasnoozeCompanion {
                 ChatWindow.ClientSizeChanged += (s, e) => arrange();
                 arrange();
                 ChatWindow.FormClosing += (s, e) => { e.Cancel = true; ChatWindow.Hide(); };
+                ChatWindow.Resize += (s, e) => {
+                    // Minimizing docks back to the ribbon with an unread badge; restoring clears it.
+                    if (ChatWindow.WindowState == FormWindowState.Minimized && PulseRibbon != null && !PulseRibbon.IsDisposed) {
+                        ChatWindow.Hide();
+                        PulseRibbon.FlashDeck();
+                        SetDeckUnread(ChatQueue.Count);
+                    } else if (ChatWindow.WindowState == FormWindowState.Normal) {
+                        SetDeckUnread(0);
+                    }
+                };
                 foreach (string line in HistoryLines) ChatHistory.Items.Add(line);
                 if (ChatHistory.Items.Count > 0) ChatHistory.TopIndex = ChatHistory.Items.Count - 1;
+                UpdateChatStarters();
+                // One-second tick for timer chips and queue draining.
+                ChatTickTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+                ChatTickTimer.Tick += (s, e) => { if (ChatWindow != null && !ChatWindow.IsDisposed && ChatWindow.Visible) { RefreshChatTimers(); DrainChatQueue(); } };
+                ChatTickTimer.Start();
             }
             ChatWindow.Show();
             ChatWindow.Activate();
+            SetDeckUnread(0);
             ChatInput.Focus();
         });
+    }
+
+    /// <summary>Show starter prompts only when the conversation is empty.</summary>
+    static void UpdateChatStarters() {
+        if (ChatHistory == null || ChatHint == null || ChatHint.IsDisposed) return;
+        Post(() => {
+            bool empty = ChatHistory.Items.Count == 0;
+            ChatHint.Visible = empty;
+            if (ChatStarters != null && !ChatStarters.IsDisposed) ChatStarters.Visible = empty;
+        });
+    }
+
+    static void SetDeckUnread(int count) {
+        if (PulseRibbon == null || PulseRibbon.IsDisposed) return;
+        Post(() => { try { PulseRibbon.SetDeckUnread(count); } catch { } });
+    }
+
+    static void RefreshChatTimers() {
+        if (ChatTimers == null || ChatTimers.IsDisposed) return;
+        long nowMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        var live = CurrentTimers.Where(t => t.EndsAt > nowMs).OrderBy(t => t.EndsAt).Take(3).ToList();
+        string label = string.Join("  ·  ", live.Select(t => FormatChatTimer(t)));
+        if (label == ChatTimerSignature) return;
+        ChatTimerSignature = label;
+        ChatTimers.Visible = !string.IsNullOrEmpty(label);
+        ChatTimers.Text = label;
+    }
+
+    static string FormatChatTimer(TimerSnapshot timer) {
+        long nowMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        var remaining = Math.Max(0, timer.EndsAt - nowMs);
+        var totalSeconds = (int)Math.Ceiling(remaining / 1000.0);
+        var hours = totalSeconds / 3600;
+        var minutes = (totalSeconds % 3600) / 60;
+        var seconds = totalSeconds % 60;
+        string time = hours > 0
+            ? string.Format("{0}:{1:00}:{2:00}", hours, minutes, seconds)
+            : string.Format("{0:00}:{1:00}", minutes, seconds);
+        return timer.Label + " " + time;
+    }
+
+    /// <summary>Sends the next queued message when the assistant is free.</summary>
+    static void DrainChatQueue() {
+        if (ChatInput == null || ChatInput.IsDisposed) return;
+        if (Working || !string.IsNullOrEmpty(Approval)) return;
+        if (ChatQueue.Count == 0) return;
+        string next = ChatQueue[0];
+        ChatQueue.RemoveAt(0);
+        if (ChatQueue.Count == 0) { SetDeckUnread(0); ChatDraft.Text = ""; }
+        else { SetDeckUnread(ChatQueue.Count); ChatDraft.Text = "Queued: " + string.Join("  ·  ", ChatQueue.Select((q, i) => "Q" + (i + 1) + ": " + q)); }
+        ChatInput.Text = next;
+        SubmitChat();
     }
     static void ShowDeck() {
         // This URL is supplied only over the parent-owned pipe, never by a webpage.
@@ -3026,6 +3161,7 @@ public static class QuasnoozeCompanion {
         AppendHistoryFile(line);
         AppendHistoryLine(History, line);
         AppendHistoryLine(ChatHistory, line);
+        UpdateChatStarters();
     }
     static void AppendHistoryLine(ListBox box, string line) {
         if (box == null || box.IsDisposed) return;

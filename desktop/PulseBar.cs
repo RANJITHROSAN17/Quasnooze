@@ -300,6 +300,8 @@ public sealed class QuasnoozePulseBar : Form {
     bool AllowVisible;
     bool VoiceDown;
     bool Hovered;
+    int DeckUnread;
+    long DeckFlashUntilMs;
     float TargetAudio;
     float SmoothedAudio;
     float CurWidth = RibbonLogic.CompactWidth;
@@ -405,6 +407,27 @@ public sealed class QuasnoozePulseBar : Form {
         Invalidate();
     }
 
+    /// <summary>Unread count on the Deck chip — the chat window was docked, not closed.</summary>
+    public void SetDeckUnread(int count) {
+        if (IsDisposed) return;
+        int next = Math.Max(0, count);
+        if (next == DeckUnread) return;
+        DeckUnread = next;
+        Invalidate();
+    }
+
+    /// <summary>Brief accent pulse so a docked chat window is discoverable again.</summary>
+    public void FlashDeck() {
+        if (IsDisposed) return;
+        DeckFlashUntilMs = NowUnixMs() + 2500;
+        if (!TickTimer.Enabled) TickTimer.Start();
+        Invalidate();
+    }
+
+    bool DeckFlashActive() {
+        return NowUnixMs() < DeckFlashUntilMs;
+    }
+
     void OnCountdownTick(object sender, EventArgs e) {
         if (IsDisposed) { CountdownTimer.Stop(); return; }
         if (!HasActiveTimer()) {
@@ -479,7 +502,7 @@ public sealed class QuasnoozePulseBar : Form {
         }
 
         bool settling = Math.Abs(CurWidth - TargetWidth) > 0.5f || Math.Abs(CurHeight - TargetHeight) > 0.5f;
-        if (!animating && !hoverPulse && !settling && SmoothedAudio < 0.01f) {
+        if (!animating && !hoverPulse && !settling && SmoothedAudio < 0.01f && !DeckFlashActive()) {
             TickTimer.Stop();
         }
         Invalidate();
@@ -511,6 +534,15 @@ public sealed class QuasnoozePulseBar : Form {
         // Top subtle hairline highlight
         using (Pen sheen = new Pen(Color.FromArgb(38, 255, 255, 255), 1f)) {
             g.DrawLine(sheen, radius, 1, w - radius, 1);
+        }
+
+        // Deck docked-flash: accent ring while the chat window is minimized to the ribbon.
+        if (DeckFlashActive()) {
+            using (Pen flash = new Pen(accent, 2f)) {
+                using (GraphicsPath fp = CreateRoundRect(new Rectangle(1, 1, w - 3, h - 3), radius - 1)) {
+                    g.DrawPath(flash, fp);
+                }
+            }
         }
 
         if (Mode == RibbonMode.Muted && HasActiveTimer()) {
@@ -570,6 +602,17 @@ public sealed class QuasnoozePulseBar : Form {
             g.DrawLine(chev, cx - 4, cy - 2, cx, cy + 2);
             g.DrawLine(chev, cx, cy + 2, cx + 4, cy - 2);
         }
+        PaintDeckBadge(g, DeckRect);
+    }
+
+    void PaintDeckBadge(Graphics g, Rectangle rect) {
+        if (DeckUnread <= 0) return;
+        int dot = Math.Min(rect.Height - 4, 12);
+        int dx = rect.Right - dot / 2 - 1;
+        int dy = rect.Top - dot / 2 + 1;
+        using (SolidBrush b = new SolidBrush(RibbonLogic.Coral)) {
+            g.FillEllipse(b, dx - dot / 2, dy - dot / 2, dot, dot);
+        }
     }
 
     void PaintCompactMuted(Graphics g, int w, int h, Color accent) {
@@ -598,6 +641,7 @@ public sealed class QuasnoozePulseBar : Form {
             g.DrawLine(chev, cx - 4, cy - 2, cx, cy + 2);
             g.DrawLine(chev, cx, cy + 2, cx + 4, cy - 2);
         }
+        PaintDeckBadge(g, DeckRect);
     }
 
     void PaintExpanded(Graphics g, int w, int h, Color accent) {
@@ -623,14 +667,14 @@ public sealed class QuasnoozePulseBar : Form {
                 rightX = AllowRect.Left - 6;
             } else {
                 DeckRect = new Rectangle(rightX - 66, btnY, 66, btnH);
-                PaintChip(g, DeckRect, "Review", RibbonLogic.Amber, HoverChip == 2, true);
+                PaintChip(g, DeckRect, "Review", RibbonLogic.Amber, HoverChip == 2, true, DeckUnread);
                 rightX = DeckRect.Left - 6;
             }
         } else {
             int btnH = 24;
             int btnY = cy - btnH / 2;
             DeckRect = new Rectangle(rightX - 48, btnY, 48, btnH);
-            PaintChip(g, DeckRect, "Deck", RibbonLogic.TextMuted, HoverChip == 2, false);
+                PaintChip(g, DeckRect, "Deck", RibbonLogic.TextMuted, HoverChip == 2, false, DeckUnread);
             rightX = DeckRect.Left - 6;
 
             if (Mode == RibbonMode.Speaking || Mode == RibbonMode.Working) {
@@ -741,7 +785,7 @@ public sealed class QuasnoozePulseBar : Form {
         }
     }
 
-    void PaintChip(Graphics g, Rectangle rect, string label, Color color, bool hovered, bool emphasize) {
+    void PaintChip(Graphics g, Rectangle rect, string label, Color color, bool hovered, bool emphasize, int badge = 0) {
         int alphaBg = hovered ? 62 : (emphasize ? 34 : 18);
         int alphaBorder = hovered ? 220 : (emphasize ? 140 : 85);
         using (GraphicsPath p = CreateRoundRect(rect, 7))
@@ -751,6 +795,14 @@ public sealed class QuasnoozePulseBar : Form {
             g.DrawPath(border, p);
         }
         Color fg = hovered ? RibbonLogic.TextPrimary : (emphasize ? color : RibbonLogic.TextPrimary);
+        if (badge > 0) {
+            int dot = Math.Min(rect.Height - 6, 10);
+            int dx = rect.Right - dot / 2 - 3;
+            int dy = rect.Top + dot / 2 + 3;
+            using (SolidBrush b = new SolidBrush(RibbonLogic.Coral)) {
+                g.FillEllipse(b, dx - dot / 2, dy - dot / 2, dot, dot);
+            }
+        }
         TextRenderer.DrawText(g, label, ChipFont, rect, fg,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
