@@ -3223,7 +3223,7 @@ public static class QuasnoozeCompanion {
                     string folderName = Value(m, "value");
                     if (string.IsNullOrWhiteSpace(folderName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "Folder name is empty.");
                     string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string target = System.IO.Path.Combine(docsDir, folderName);
+                    string target = System.IO.Path.Join(docsDir, folderName);
                     if (System.IO.Directory.Exists(target)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder with that name already exists in Documents.");
                     System.IO.Directory.CreateDirectory(target);
                     var folderInfo = new Dictionary<string, object> { { "path", target }, { "name", folderName } };
@@ -3248,7 +3248,7 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrWhiteSpace(fileName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "No filename provided for save as.");
                     if (!fileName.Contains(".")) fileName += ".txt";
                     string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string targetPath = System.IO.Path.Combine(docsDir, fileName);
+                    string targetPath = System.IO.Path.Join(docsDir, fileName);
                     if (!Confirm("Save \"" + fileName + "\' to Documents?\n\n" + targetPath)) throw new InvalidOperationException("Save was denied.");
                     System.IO.File.WriteAllText(targetPath, content);
                     var saveInfo = new Dictionary<string, object> { { "path", targetPath }, { "bytes", System.Text.Encoding.UTF8.GetByteCount(content) } };
