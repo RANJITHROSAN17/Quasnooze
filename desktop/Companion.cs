@@ -3628,7 +3628,7 @@ public static class QuasnoozeCompanion {
                     System.IO.Directory.CreateDirectory(destDir);
                     string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
-                    string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
+                    string newPath = System.IO.Path.Join(destDir, System.IO.Path.GetFileName(oldPath));
                     if (System.IO.File.Exists(newPath)) System.IO.File.Delete(newPath);
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
