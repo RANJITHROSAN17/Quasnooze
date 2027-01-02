@@ -18,7 +18,7 @@
  * Exit code is nonzero if any scenario's verdict does not match its expectation,
  * or if any silent wrong-success is detected (a fault that came back verified).
  */
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, unlinkSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, unlinkSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
