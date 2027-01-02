@@ -48,7 +48,7 @@ const KN_AMOUNT_WORDS = Object.freeze({
   pathu: 10, patha: 10,
   hadinanu: 11,
   hunnu: 12,
-  hadinaru: 13,
+  hadimooru: 13,
   hadinalu: 14,
   hadinanja: 15,
   hadinaru: 16,
