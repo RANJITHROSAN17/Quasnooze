@@ -50,11 +50,15 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Run live-model regression gate
-        run: node scripts/evaluate-live-models.js --provider ${{ matrix.provider }} --json | tee /tmp/live-gate.json
+        # pipefail: without it the pipeline's exit status is tee's (0), so a
+        # real provider regression could never fail this job.
+        run: |
+          set -o pipefail
+          node scripts/evaluate-live-models.js --provider ${{ matrix.provider }} --json | tee /tmp/live-gate.json
 
       - name: Upload gate report
         if: always()
-        uses: actions/upload-artifact@017f2491e25e98d9a78e5f24de95199d8c8eb756 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-gate-${{ matrix.provider }}
           path: /tmp/live-gate.json
