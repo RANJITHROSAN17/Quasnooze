@@ -81,7 +81,7 @@ export function drawReceipt(canvas, lines, { top = 120, bottom = 60, paper = "#f
   return marks;
 }
 
-export const INKS = { VERIFIED: "#1a3fc7", CONTRADICTED: "#d3210b", UNVERIFIED: "#1b1b1d" };
+export const INKS = { VERIFIED: "#1a3fc7", CONTRADICTED: "#fa904f", UNVERIFIED: "#1b1b1d" };
 
 /** A rubber stamp mark with worn edges, on a transparent canvas. */
 export function drawStamp(canvas, word, color = INKS[word] || INKS.UNVERIFIED) {

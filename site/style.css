@@ -28,7 +28,7 @@
   --text: #0e0e0f;
   --text-soft: #2b2b2d;
   --muted: #5c5c5f;
-  --red-ink: #d3210b;
+  --red-ink: #fa904f;
   --emerald: #1a3fc7;
   --emerald-soft: #e8ecfb;
   --emerald-line: #1a3fc7;
@@ -37,7 +37,7 @@
   --ice-line: #b9b9b4;
   --amber: #835000;
   --amber-soft: #f8ecd8;
-  --coral: #c2200b;
+  --coral: #fa904f;
   --coral-soft: #fce8e4;
   /* Legacy aliases used across subpages */
   --cyan: var(--emerald);
@@ -80,7 +80,7 @@ html[data-theme="dark"] {
   --text: #f7f7f4;
   --text-soft: #dcdcd8;
   --muted: #a6a6a3;
-  --red-ink: #ff6a4d;
+  --red-ink: #fa904f;
   --emerald: #93a9ff;
   --emerald-soft: #1d2547;
   --emerald-line: #93a9ff;
@@ -89,7 +89,7 @@ html[data-theme="dark"] {
   --ice-line: #505054;
   --amber: #ecb267;
   --amber-soft: #3a2b14;
-  --coral: #ff7a60;
+  --coral: #fa904f;
   --coral-soft: #43190f;
 }
 
@@ -337,7 +337,7 @@ h4 {
 .pill-fail {
   color: var(--coral);
   background: var(--coral-soft);
-  border-color: rgba(255, 107, 120, 0.36);
+  border-color: rgba(250, 144, 79, 0.36);
 }
 
 .pill-warn {
@@ -1223,8 +1223,8 @@ body.reduce-motion *::after {
   opacity: 1;
 }
 .challenge-answer.is-wrong {
-  border-color: var(--coral, #ff6b81);
-  background: rgba(255, 107, 129, 0.1);
+  border-color: var(--coral, #fa904f);
+  background: rgba(250, 144, 79, 0.1);
   opacity: 1;
 }
 .challenge-kbd {

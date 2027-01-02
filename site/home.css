@@ -1,11 +1,11 @@
 .home {
-  --desk: #ee3a1b;
+  --desk: #fa904f;
   --wide: 1360px;
   --gut: clamp(18px, 4.4vw, 72px);
 }
 
 html[data-theme="dark"] .home {
-  --desk: #c92d11;
+  --desk: #fa904f;
 }
 
 .wide {
@@ -378,7 +378,7 @@ body.reduce-motion .slip * {
 }
 
 .say-list li:hover q {
-  color: #ff6a4d;
+  color: #fa904f;
 }
 
 .says-foot,
@@ -459,7 +459,7 @@ body.reduce-motion .slip * {
 .lane.is-out .lane-bar {
   width: calc(100% - 14px);
   padding-right: 92px;
-  background: #ee3a1b;
+  background: #fa904f;
   color: #0e0e0f;
 }
 
@@ -536,7 +536,7 @@ body.reduce-motion .slip * {
 
 /* Install */
 .setup {
-  background: #ee3a1b;
+  background: #fa904f;
   color: #0e0e0f;
 }
 
