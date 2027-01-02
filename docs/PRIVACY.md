@@ -1,60 +1,63 @@
 # Privacy
 
-Quasnooze is built privacy-first. This document describes how user data is
-handled in each operating mode.
+Verification must not become a source of personal data leaks. This page states
+what Quasnooze collects, what it never collects, and the controls the user has.
 
-## Data Locality
+## Local-first by default
 
-All user data is stored locally in the `data/` directory:
-- Session history: `data/sessions/`
-- Knowledge entries: `data/knowledge/entries.json`
-- Reminders, macros, and settings: `data/`
-- No cloud storage, no telemetry, no analytics
+- **Local evidence storage.** Verification evidence (hashes, diffs, receipts,
+  verdicts) is stored locally. It is not uploaded anywhere by default.
+- **No automatic evidence upload.** There is no code path that ships evidence
+  to a remote service without an explicit, user-initiated export.
+- **Verification is independent of the AI provider.** File comparison, hashing,
+  diff generation, backup, rollback, deterministic verification, benchmark
+  execution, evidence inspection, and local evidence search all work without an
+  LLM.
 
-## Privacy Screen
+## Data minimization
 
-The parser includes a privacy screen that blocks sensitive content before any
-command is processed:
+- **Sensitive-content redaction.** Action previews and logs redact secrets and
+  control-text before anything is displayed or stored. Clipboard content is
+  verified by **bytes and hash only** — the actual clipboard text never enters
+  the trace or evidence.
+- **No hidden screen recording.** Screen recording is explicit and user-initiated
+  only.
+- **No unrestricted clipboard collection.** The clipboard is read only when a
+  `write_clipboard` action needs a read-back, and only its hash/bytes are kept.
+- **No automatic agent escalation.** Computer Control mode does not auto-escalate
+  privileges.
 
-- **Credentials**: API keys, tokens, passwords, secrets
-- **Sensitive phrases**: Anything matching the sensitive regex
-- **Blocked commands**: "remember that the API key is in config.json"
+## Retention and deletion
 
-When the privacy screen blocks input, it returns:
-`"Private or unsupported input. Nothing was sent."`
+- **Configurable retention.** The user controls how long evidence and backups
+  are kept.
+- **Deletion controls.** Evidence and backups can be deleted locally.
+- **Protected backup storage.** Backups are stored in the local data directory;
+  they are not shipped to a remote service.
 
-## Mode A (Computer Control)
+## Export controls
 
-- **No LLM involved**: Commands are parsed deterministically
-- **No network calls**: All execution is local
-- **No data sent anywhere**: The parser, bridge, and companion all run locally
-- **Destructive actions**: Require native confirmation dialogs (close window,
-  delete file, shutdown, etc.)
+Evidence can be exported as JSON, Markdown, or accessible HTML. Export is
+privacy-preserving by default: raw file content and clipboard content are
+excluded unless the user explicitly opts in.
 
-## Mode B (Local AI)
+## What we never collect
 
-- **Local model only**: Uses Ollama at `127.0.0.1:11434`
-- **No cloud egress**: Questions are sent only to the local model
-- **No data logged**: Local model interactions are not stored
+- Credentials, API keys, or tokens (they are redacted, never logged).
+- Conversation content as a hidden telemetry stream.
+- Screen recordings without explicit, user-initiated consent.
+- Automatic collection of personal information beyond what a verification
+  read-back requires.
 
-## Mode C (Connected AI)
+## Verification without a model
 
-- **User-configured provider**: OpenAI, Anthropic, or Gemini
-- **Questions only**: The assistant sends the question to the provider
-- **No computer data**: Screen content, file paths, and command history are
-  not sent to the cloud
-- **User controls**: Provider and model are user-configured
+The following work with no LLM and no network, so privacy does not depend on a
+provider being configured:
 
-## Permission Model
-
-- Permission checks are never bypassed
-- Pre-approved actions are deliberately narrow (focus, minimise, open URL)
-- Destructive, shell, clipboard, and unknown actions ask on every run
-- The macro system never allows the model to supply or rewrite arguments
-
-## Verification
-
-The zero-LLM test suite (`test/zero-llm.test.js`) verifies that:
-- No Mode A command requires AI involvement
-- Privacy screen blocks sensitive content
-- No network calls are made in Mode A
+- file comparison and hashing
+- diff generation
+- backup creation
+- supported rollback
+- deterministic verification
+- benchmark execution
+- evidence inspection and local search

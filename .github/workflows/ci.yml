@@ -52,6 +52,13 @@ jobs:
       - name: Eval gate (offline)
         run: npm run evaluate:all
 
+      # Benchmark honesty gate: the public verification claims must be
+      # reproducible. This runs the fault-injection benchmark, writes the
+      # dated artifact, and fails on any wrong verdict or silent wrong-success
+      # so the published numbers cannot drift from their supporting evidence.
+      - name: Verification benchmark honesty
+        run: npm run verify:bench:check
+
   smoke:
     runs-on: ubuntu-latest
     steps:

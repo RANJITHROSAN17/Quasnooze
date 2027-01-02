@@ -123,10 +123,10 @@ Later, `quasnooze update` checks npm for a newer published version and prints th
 </details>
 
 <p align="center">
-  <img src="assets/verify-demo.gif" width="960" alt="Scripted terminal: quasnooze verify injects 20 dishonest-tool faults and classifies each verdict — 20/20 correct, 0 silent wrong-successes" />
+  <img src="assets/verify-demo.gif" width="960" alt="Scripted terminal: quasnooze verify runs 20 verification scenarios against dishonest-tool claims and classifies each verdict — 20/20 correct, 0 silent wrong-successes" />
 </p>
 
-*Scripted* terminal proof of the catch: `quasnooze verify` injects 20 dishonest-tool faults (dropped writes, corrupted sums like `2+2=5`, truncated reads) and classifies every verdict — **20/20 correct, 0 silent wrong-successes**. The faults are scripted; the classifier is real. Reproduce it yourself with `quasnooze verify`, or see the [static terminal frame](assets/verify-demo.png).
+*Scripted* terminal proof of the catch: `quasnooze verify` runs 20 verification scenarios against dishonest-tool claims (dropped writes, corrupted sums like `2+2=5`, truncated reads) and classifies every verdict — **20/20 correct, 0 silent wrong-successes** (8 Verified, 11 Contradicted, 1 Unverified). The claims are scripted; the classifier is real. Reproduce it yourself with `quasnooze verify`, or see the [static terminal frame](assets/verify-demo.png). The expanded 56-scenario public benchmark is in [docs/BENCHMARK-RESULTS.md](docs/BENCHMARK-RESULTS.md).
 
 ## Explore the site
 
@@ -214,11 +214,11 @@ Every number has a sample size, method, and reproduce command in [docs/RESULTS.m
 | Look-alike phrasings wrongly acted on | **0/28** | 28 negatives | `node scripts/fast-path-eval.js` |
 | Fast turn end-to-end (replaces a ≥700 ms model round-trip) | **p50 4.3 ms · p95 7.9 ms** | 50 turns | [docs/FAST-PATH-EVAL.md](docs/FAST-PATH-EVAL.md) |
 | Conversation bench — deterministically gated turns | **60/60 (100%)** | 60 turns (16 live-loop, 44 recorded) | `node scripts/evaluate-conversation.js` |
-| Verified execution — fault-injection verdicts | **20/20 · 0 silent wrong-successes** | 20 injected faults | `quasnooze verify` · `node --test test/verify.test.js` |
+| Verified execution — fault-injection verdicts | **20/20 · 0 silent wrong-successes** (8 verified, 11 contradicted, 1 unverified) | 20 scenarios | `quasnooze verify` · `node scripts/verify-demo.js` |
 | Retrieval — Recall@1 / Recall@5 · MRR@5 | **0.93 / 1.00 · 1.00** | 7 answerable + 3 no-answer queries | `node scripts/evaluate-retrieval.js` |
 | Speech command accuracy — clean / accented / noisy / numbers-&-names | **100% / 75.0% / 75.0% / 70.0%** | 48 synthetic text utterances | `npm run speech` |
 | Physical-microphone acceptance — Windows host | **withheld — not yet run on hardware** | 0 spoken trials | `npm run speech:hardware` |
-| Full regression suite | **2233/2241 passed (8 skipped)** | 213 test files, ~46 s | `node --test --test-concurrency=4` |
+| Full regression suite | **2252/2261 passed (8 skipped)** | 214 test files, ~46 s | `node --test --test-concurrency=4` |
 | Parallel tool calls — independent read-only | **3/3 batched, 1 batch(es)** | 3 read-only calls | `node scripts/evaluate-bench-features.js` |
 | Token telemetry — provider-reported usage | **2/2 fields captured** | 2 usage fields | `node scripts/evaluate-bench-features.js` |
 | Retry with backoff — transient failures recovered | **3/3 scenarios recovered** | 3 retry scenarios | `node scripts/evaluate-bench-features.js` |

@@ -23,6 +23,22 @@ function readJson(rel) {
   return JSON.parse(readFileSync(join(root, rel), "utf8"));
 }
 
+/**
+ * Read a committed, dated benchmark artifact. These artifacts are produced by
+ * running the benchmark/latency scripts with --report and committed to the
+ * repo. Sourcing site-data from them (rather than re-running the scripts
+ * in-process) keeps `--check` deterministic: the same artifacts always produce
+ * the same site-data. If an artifact is missing, we say so rather than fall
+ * back to a hardcoded number.
+ */
+function readArtifact(rel) {
+  const path = join(root, rel);
+  if (!existsSync(path)) {
+    throw new Error(`missing benchmark artifact ${rel} — run the --report command that produces it`);
+  }
+  return readJson(rel);
+}
+
 export function buildSiteData({
   baselinePath = "test-fixtures/bench/v1/baseline.json",
   capabilitiesPath = "docs/CAPABILITIES.json",
@@ -80,18 +96,44 @@ export function buildSiteData({
       suite: baseline.suite,
       fastPath: {
         ...baseline.fast_path,
-        medianLatencyMs: 4.3,
-        p95LatencyMs: 7.9,
-        latencySamples: 50,
+        // Fast-path latency is measured, not asserted. Sourced from the
+        // committed dated artifact (results/fast-path-latency.json, produced
+        // by `node scripts/evaluate-fast-path-latency.js --report`) so the site
+        // can never drift from the real number and --check stays deterministic.
+        ...(() => {
+          const lat = readArtifact("results/fast-path-latency.json");
+          return {
+            medianLatencyMs: lat.warm.p50Ms,
+            p95LatencyMs: lat.warm.p95Ms,
+            latencySamples: lat.warm.count,
+            coldP50Ms: lat.cold.p50Ms,
+            measuredAt: null,
+          };
+        })(),
       },
-      verification: {
-        injectedFaults: 20,
-        detectedFaults: 20,
-        silentWrongSuccesses: 0,
-        readBackMedianMs: 0.28,
-        readBackP95Ms: 0.69,
-        readBackSamples: 100,
-      },
+      verification: (() => {
+        // Verification figures come from the committed dated benchmark
+        // artifact (results/verify-benchmark.json, produced by
+        // `node scripts/verify-benchmark.js --report`). Nothing here is
+        // hardcoded; if the artifact is missing, the build fails.
+        const bench = readArtifact("results/verify-benchmark.json");
+        const s = bench.summary;
+        // Only deterministic outcome counts are embedded. The artifact's
+        // environment.timestamp and the latency timings (p50/p95) change on
+        // every benchmark run — the freshness test in bench.test.js
+        // regenerates the artifact in-process with fresh timings — so
+        // including them would make --check non-deterministic: the site-data
+        // would always look stale after any benchmark run. The committed
+        // artifact still records the timestamp and timings for provenance,
+        // and they remain published in docs/BENCHMARK-RESULTS.md.
+        return {
+          injectedFaults: s.faults.total,
+          detectedFaults: s.faults.caught,
+          silentWrongSuccesses: s.silentWrongSuccesses,
+          totalScenarios: s.total,
+          verdictsCorrect: s.passed,
+        };
+      })(),
       conversation: baseline.conversation,
       retrieval: baseline.retrieval,
       speech: baseline.speech,

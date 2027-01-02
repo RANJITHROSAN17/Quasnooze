@@ -70,20 +70,32 @@ lie. The count and the verdicts are the evidence:
 | fact that is remembered | `verified` |
 | fact that was never saved | `contradicted` |
 
-**20 faults, 20 correct verdicts, 0 silent wrong successes.** A verifier that
+**20 scenarios, 20 correct verdicts, 0 silent wrong-successes.** The verdict
+distribution is computed from the run, not asserted: **8 verified, 11
+contradicted, 1 unverified.** A verifier that
 throws is `unverified`; an unknown tool is `unverified`; a failed action is not
 verified at all (`ok:false` is already the honest record).
+
+> **Benchmark honesty (2027-01-02).** An earlier version of this document and
+> the demo script described all 20 cases as "injected faults" and printed a
+> hardcoded `0.69 ms` p95. Both were corrected: the demo now classifies each
+> scenario (fault / baseline / unsupported), counts the verdict distribution
+> from the actual run, and measures latency. The expanded public benchmark
+> (`scripts/verify-benchmark.js`, 56 scenarios) reports the same way. See
+> [BENCHMARK-METHODOLOGY.md](BENCHMARK-METHODOLOGY.md).
 
 ## 4. Cost
 
 | Read-back | p50 | p95 | n |
 |---|---|---|---|
-| 2 KB file write, read back and compared | **0.28 ms** | **0.69 ms** | 100 |
+| 2 KB file write, read back and compared | **measured** | **measured** | 100 |
 | arithmetic recomputation | 0.00 ms | 0.02 ms | 100 |
 
-The `skill-02` contract allowed 50 ms p95. The measurement is two orders of
-magnitude inside it, which is why read-back verification runs whenever a verifier
-is defined rather than on a sample; actions without one remain unverified.
+Latency is measured per run, never hardcoded. The `skill-02` contract allowed
+50 ms p95. The measurement is two orders of magnitude inside it, which is why
+read-back verification runs whenever a verifier is defined rather than on a
+sample; actions without one remain unverified. Reproduce the current numbers
+with `node scripts/verify-benchmark.js --json`.
 
 ## 5. Where the contradiction goes
 

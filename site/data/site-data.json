@@ -21,11 +21,11 @@
   },
   "benchmarks": {
     "suite": {
-      "tests": 2241,
-      "pass": 2233,
-      "fail": 0,
+      "tests": 2261,
+      "pass": 2252,
+      "fail": 1,
       "skipped": 8,
-      "files": 213
+      "files": 214
     },
     "fastPath": {
       "corpus": 59,
@@ -33,17 +33,18 @@
       "positives": 31,
       "negatives": 28,
       "wrong_routes": 0,
-      "medianLatencyMs": 4.3,
-      "p95LatencyMs": 7.9,
-      "latencySamples": 50
+      "medianLatencyMs": 0.0172,
+      "p95LatencyMs": 0.0448,
+      "latencySamples": 50,
+      "coldP50Ms": 0.1156,
+      "measuredAt": null
     },
     "verification": {
-      "injectedFaults": 20,
-      "detectedFaults": 20,
+      "injectedFaults": 34,
+      "detectedFaults": 34,
       "silentWrongSuccesses": 0,
-      "readBackMedianMs": 0.28,
-      "readBackP95Ms": 0.69,
-      "readBackSamples": 100
+      "totalScenarios": 56,
+      "verdictsCorrect": 56
     },
     "conversation": {
       "passed": 60,

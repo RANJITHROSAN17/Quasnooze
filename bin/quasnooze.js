@@ -37,7 +37,8 @@ ${c.coral("✦ quasnooze")} — local, private, yours
 
   ${c.bold("quasnooze")}                 start Quasnooze (web panel + configured chat apps)
   ${c.bold("quasnooze demo")}            60-second verified win — no model, no keys, no network
-  ${c.bold("quasnooze verify")}          run the 20 fault-injection proof (Verified / Contradicted / Unverified)
+  ${c.bold("quasnooze verify")}          run the public fault-injection benchmark (--json, --full, --report)
+  ${c.bold("quasnooze verify-demo")}     run the focused 20-scenario verification demo (--json)
   ${c.bold("quasnooze verify-mcp")}      standalone verifier MCP server for any agent (stdio)
   ${c.bold("quasnooze capabilities")}    list implemented local modules and honest readiness status (--json)
   ${c.bold("quasnooze sync-bundle")}     export, inspect, or preview-merge encrypted local sync bundles
@@ -88,6 +89,9 @@ switch (command) {
     run("scripts/demo.js", rest);
     break;
   case "verify":
+    run("scripts/verify-benchmark.js", rest);
+    break;
+  case "verify-demo":
     run("scripts/verify-demo.js", rest);
     break;
   case "verify-mcp":

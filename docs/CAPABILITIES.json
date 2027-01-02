@@ -660,8 +660,10 @@
       "policy": "in-scope",
       "evidence": [
         "src/verify.js: verified / contradicted / unverified from an independent read",
-        "test/verify.test.js: 20 injected faults, 20 correct verdicts, 0 silent wrong successes",
-        "docs/VERIFIED-EXECUTION.md: p95 0.69 ms read-back for a 2 KB write",
+        "test/verify.test.js: 20 scenarios, 20 correct verdicts, 0 silent wrong successes",
+        "scripts/verify-benchmark.js: 56-scenario public benchmark, latency measured per run",
+        "src/evidence-contract.js: versioned execution/verification evidence receipts",
+        "src/file-integrity.js: transactional writes with baseline, diff and rollback",
         "src/agent.js: a contradiction reaches the model and the reply"
       ],
       "note": "A tool's return value is a claim. File writes, arithmetic, tasks, reminders and facts are read back; everything else is honestly unverified rather than green. It does not prevent an action and does not stop a plan."
