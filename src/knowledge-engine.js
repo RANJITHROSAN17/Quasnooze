@@ -14,7 +14,7 @@
  * calls are made for retrieval. Dense embedding uses the local Ollama
  * instance at 127.0.0.1:11434 only.
  */
-import { bm25Rank, hybridRetrieve, tokenize, checkRetrievalModels, DEFAULT_EMBED_MODEL } from "./retrieval.js";
+import { bm25Rank, hybridRetrieve, checkRetrievalModels, DEFAULT_EMBED_MODEL } from "./retrieval.js";
 import { readVersioned, mutateJson, ensureData } from "./store.js";
 import { config } from "./config.js";
 import { join } from "node:path";
