@@ -3,7 +3,7 @@
 // This lane is the strict no-AI lane: every shape below is matched locally and
 // executed deterministically through the companion bridge. Anything it cannot
 // prove is a refusal or an explicit escalation — never a guess.
-const help = "Say open Paint, close Paint, switch to Notepad, minimise this window, show running apps, type followed by text, press enter, open Notepad and type hello, scroll down, or search the web for a topic. Saying Computer first works too.";
+const help = "Say open Paint, close Paint, switch to Notepad, minimise this window, show running apps, type followed by text, open Notepad and type hello, press enter, volume up, show numbers, take a screenshot, or search the web for a topic. Saying Computer first works too.";
 const sensitive = /[\p{Cc}\p{Cf}@\\/:=]|(?:\d[ ().+-]*){5}|\b(?:pass[ -]?words?|passphrase|bank|cvv|security code|date of birth|passport|mobile number|my name|my number|e[ -]?mail|credentials?|passcodes?|secrets?|tokens?|pins?|otp|api[ -]?key|private key|credit card|social security|address|phone|email|account number|aadhaar|pan card|verification code|one time|clipboard|my location)\b|[a-z0-9_-]{28}/iu;
 
 // Verbs that make an utterance a multi-step task for the agent lane rather
@@ -50,6 +50,7 @@ const MODIFIER_ALIASES = new Map(Object.entries({
   ctrl: "ctrl", control: "ctrl", alt: "alt", shift: "shift", win: "win", windows: "win", meta: "win",
 }));
 const COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const NUMBER_WORDS = { ...COUNT_WORDS, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
 
 function canonicalKeySpec(raw) {
   let spec = String(raw ?? "").trim().toLowerCase()
@@ -90,6 +91,18 @@ const KEY_SHORTCUTS = new Map(Object.entries({
   cut: "ctrl+x",
   paste: "ctrl+v",
   save: "ctrl+s",
+  "go back": "alt+left",
+  "go forward": "alt+right",
+  refresh: "f5",
+  "new tab": "ctrl+t",
+  "close tab": "ctrl+w",
+  "show desktop": "win+d",
+  "snap left": "win+left",
+  "snap right": "win+right",
+  "full screen": "f11",
+  "delete previous word": "ctrl+backspace",
+  "delete word": "ctrl+backspace",
+  "select previous word": "ctrl+shift+left",
 }));
 
 const WINDOW_VERB_KINDS = new Map(Object.entries({
@@ -115,14 +128,26 @@ const canonicalSpokenApp = (name) => {
 };
 
 export function parseComputerCommand(raw) {
+  // One UI-phrase exception before the sensitive screen: the words carry no
+  // private data, they name a browser field (the bare word trips the
+  // privacy screen's address term).
+  const addrBar = typeof raw === "string" ? raw.trim().replace(/^please\s+/i, "").replace(/[.!?]$/, "").toLowerCase() : "";
+  if (addrBar === "focus address bar" || addrBar === "address bar") return { action: "key", value: "ctrl+l" };
   if (typeof raw !== "string" || raw.length > 512 || sensitive.test(raw.normalize("NFKC"))) {
     return { reason: "Private or unsupported input. Nothing was sent." };
   }
   const text = raw.trim().replace(/^please\s+/i, "");
   if (/^(?:help|commands)[.!?]?$/i.test(text)) return { reason: help };
   const clean = text.replace(/[.!?]$/, "");
-  const scroll = /^scroll (up|down)$/i.exec(clean);
-  if (scroll) return { action: "scroll", value: scroll[1].toLowerCase() };
+  const scroll = /^scroll (up|down)(?:\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:\s+times?)?)?$/i.exec(clean);
+  if (scroll) {
+    const count = scroll[2] ? (/^\d+$/.test(scroll[2]) ? Number(scroll[2]) : COUNT_WORDS[scroll[2].toLowerCase()]) : 1;
+    if (Number.isInteger(count) && count >= 1 && count <= 10) {
+      const dir = scroll[1].toLowerCase();
+      return { action: "scroll", value: count > 1 ? `${dir}*${count}` : dir };
+    }
+    return { reason: help };
+  }
   // "open Google and search for X" is the search action itself: the browser
   // lands on the results page, which is what typing X into Google would do.
   const googleSearch = /^open google and search(?: for)? (.+)$/i.exec(clean);
@@ -162,11 +187,75 @@ export function parseComputerCommand(raw) {
     const verb = windowVerb[1].toLowerCase() === "minimize" ? "minimise" : windowVerb[1].toLowerCase();
     const target = windowVerb[2].trim();
     if (/^this window$/i.test(target)) return { action: `${verb}_this_window`, value: "this" };
+    // Browser phrases ("close tab") are keyboard shortcuts, not app names:
+    // KEY_SHORTCUTS is consulted later in this function, so check it here
+    // before the app-name capture swallows the phrase.
+    const windowShortcut = KEY_SHORTCUTS.get(clean.toLowerCase());
+    if (windowShortcut) return { action: "key", value: windowShortcut };
     if (validAppName(target)) return { action: `${verb}_app`, value: target };
     return { reason: help };
   }
   if (/^(?:show (?:running|open) (?:apps|windows)|what is open|list windows|show windows)$/i.test(clean)) {
     return { action: "list_windows", value: "" };
+  }
+  // Mouse: exact click phrases first (so the generic click-by-name shapes
+  // below never capture them), then relative moves with an optional count.
+  const mouseClick = { click: "left|1", "double click": "left|2", "right click": "right|1", "middle click": "middle|1" }[clean.toLowerCase()];
+  if (mouseClick) return { action: "mouse_click", value: mouseClick };
+  const mouseMove = /^move (?:the )?mouse (left|right|up|down)(?:\s+(\d{1,4})(?:\s+pixels?)?)?$/i.exec(clean);
+  if (mouseMove) {
+    const pixels = mouseMove[2] ? Number(mouseMove[2]) : 120;
+    if (!Number.isInteger(pixels) || pixels < 1 || pixels > 2000) return { reason: help };
+    return { action: "mouse_move", value: `${mouseMove[1].toLowerCase()}|${pixels}` };
+  }
+  if (/^move (?:the )?mouse to (?:the )?center$/i.test(clean)) return { action: "mouse_move", value: "center|0" };
+  // Power: lock is instant and harmless; sleep/restart/shutdown are
+  // confirmed on screen by the companion (restart/shutdown get a 60s
+  // cancel window). The agent tool still refuses shutdown for
+  // model-initiated calls; this lane is the user's own spoken command.
+  const power = { lock: "lock", sleep: "sleep", hibernate: "hibernate", restart: "restart", shutdown: "shutdown", "shut down": "shutdown", "cancel shutdown": "cancel" }[clean.toLowerCase()];
+  if (power) return { action: "power", value: power };
+  if (/^lock (?:the )?(?:laptop|computer|screen|pc)$/i.test(clean)) return { action: "power", value: "lock" };
+  if (/^restart (?:the )?(?:laptop|computer|pc)$/i.test(clean)) return { action: "power", value: "restart" };
+  // Media/volume via the companion's Core Audio host (bridge.action).
+  const media = new Map([
+    ["volume up", "volume_up"], ["turn volume up", "volume_up"],
+    ["volume down", "volume_down"], ["turn volume down", "volume_down"],
+    ["mute", "mute"], ["mute the volume", "mute"],
+    ["unmute", "unmute"], ["unmute the volume", "unmute"],
+    ["play or pause", "media_play_pause"], ["toggle playback", "media_play_pause"],
+    ["next track", "media_next"], ["next song", "media_next"],
+    ["previous track", "media_previous"], ["previous song", "media_previous"], ["last song", "media_previous"],
+  ]).get(clean.toLowerCase());
+  if (media) return { action: "media", value: media };
+  const setVolume = /^set (?:the )?volume to (\d{1,3})(?:\s*(?:percent|%))?$/i.exec(clean);
+  if (setVolume) {
+    const level = Number(setVolume[1]);
+    if (Number.isInteger(level) && level >= 0 && level <= 100) return { action: "media", value: "set_volume", level };
+    return { reason: help };
+  }
+  // ("computer status" / "system status" stay with the companion's own
+  // local answers; battery is the shape it does not intercept.)
+  if (/^(?:show |what is |what's )?(?:the )?battery(?: level| status| percentage)?$/i.test(clean) ||
+      /^how much battery(?: is left)?$/i.test(clean)) {
+    return { action: "system_status", value: "" };
+  }
+  if (/^(?:take a )?screenshot$/i.test(clean)) return { action: "screenshot", value: "" };
+  // Screen numbering and click-by-name/number resolve through the
+  // accessibility tree in handleComputerCommand; no pixel guessing here.
+  if (/^(?:show numbers|list (?:screen )?(?:controls|elements))$/i.test(clean)) {
+    return { action: "show_numbers", value: "" };
+  }
+  const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
+  if (clickNumber) {
+    const token = clickNumber[1].toLowerCase();
+    const n = /^\d+$/.test(token) ? Number(token) : NUMBER_WORDS[token];
+    if (Number.isInteger(n) && n >= 1) return { action: "click_element", value: { kind: "index", n } };
+    return { reason: help };
+  }
+  const clickName = /^click (.+)$/i.exec(clean);
+  if (clickName && clickName[1].trim().length <= 60) {
+    return { action: "click_element", value: { kind: "name", name: clickName[1].trim() } };
   }
   const search = /^(?:search (?:the web|google)|look up) (?:for )?(.{1,160})$/i.exec(clean);
   if (search && /^[\p{L}\p{M}\d ,'+#-]+$/u.test(search[1])) return { action: "search", value: search[1] };
@@ -194,6 +283,10 @@ function spokenError(err) {
     case "NO_TARGET": return "No matching window or supported control is ready.";
     case "FIELD": return "Focus a text box and try again.";
     case "CHANGED": return "The target changed or approval expired. Please try again.";
+    case "STALE_TARGET":
+    case "WINDOW_CHANGED":
+    case "BAD_TARGET": return "That element changed or disappeared. Say show numbers again.";
+    case "UNSUPPORTED_CONTROL": return "That element cannot be clicked that way. Try its name or number from show numbers.";
     default: return "I could not verify the result. Check the app before trying again.";
   }
 }
@@ -238,6 +331,83 @@ async function runWindowVerb(bridge, parsed) {
   return typeof result === "string" ? result : result.text;
 }
 
+// Screen-numbering snapshot: the last describe_screen result, numbered in
+// spokenScreenList order. Module-level because "show numbers" and a later
+// "click 6" are separate bridge calls; the companion re-validates the exact
+// element at click time regardless, so a stale snapshot fails closed
+// instead of clicking the wrong thing.
+let screenSnapshot = null;
+
+async function describeAndNumber(bridge) {
+  const res = await bridge.os({ kind: "describe_screen" }, { timeoutMs: 45000 });
+  const windows = Array.isArray(res?.windows) ? res.windows : [];
+  const byHandle = new Map(windows.map((w) => [String(w?.handle ?? ""), w]));
+  const items = (Array.isArray(res?.elements) ? res.elements : [])
+    .filter((el) => el && el.clickable === true && el.password !== true && String(el.name ?? "").trim())
+    .slice(0, 60)
+    .map((el) => ({ el, win: byHandle.get(String(el.window_handle ?? "")) ?? null }))
+    .filter((x) => x.win && x.el.runtime_id);
+  screenSnapshot = { items };
+  return items;
+}
+
+function spokenScreenList(items) {
+  const shown = items.slice(0, 15).map((x, i) => `${i + 1} ${String(x.el.name).slice(0, 40)}`);
+  const more = items.length > 15 ? ` (and ${items.length - 15} more — say a name to click one)` : "";
+  return `Clickable elements: ${shown.join(", ")}${more}. Say click number N or click a name.`;
+}
+
+async function runScreenClick(bridge, parsed) {
+  let items = screenSnapshot?.items;
+  if (!items?.length) items = await describeAndNumber(bridge);
+  let item = null;
+  if (parsed.value?.kind === "index") {
+    item = items[parsed.value.n - 1] ?? null;
+    if (!item) return `There is no element number ${parsed.value.n}. Say show numbers again.`;
+  } else {
+    const wanted = String(parsed.value?.name ?? "").trim().toLowerCase();
+    const exact = items.filter((x) => String(x.el.name).trim().toLowerCase() === wanted);
+    const matches = exact.length ? exact : items.filter((x) => String(x.el.name).toLowerCase().includes(wanted));
+    if (matches.length === 0) return `No clickable element matches "${String(parsed.value?.name ?? "").slice(0, 60)}". Say show numbers first.`;
+    if (matches.length > 1) return "Several elements match. Say its number from show numbers.";
+    item = matches[0];
+  }
+  const { el, win } = item;
+  const res = await bridge.os({
+    kind: "click_element",
+    handle: String(el.window_handle),
+    approvedTitle: String(win.title ?? ""),
+    approvedProcess: String(win.process ?? ""),
+    approvedRuntimeId: String(el.runtime_id),
+    approvedName: String(el.name),
+    approvedControlType: String(el.control_type ?? ""),
+    approvedX: String(el.rect?.x ?? ""),
+    approvedY: String(el.rect?.y ?? ""),
+    approvedWidth: String(el.rect?.width ?? ""),
+    approvedHeight: String(el.rect?.height ?? ""),
+  }, { timeoutMs: 45000 });
+  return typeof res === "string" ? res : res?.text ?? "Clicked.";
+}
+
+async function runSystemStatus(bridge) {
+  const res = await bridge.os({ kind: "system_status" }, { timeoutMs: 45000 });
+  const parts = [];
+  const battery = Number(res?.batteryPercent);
+  if (Number.isFinite(battery) && battery >= 0) {
+    parts.push(`Battery ${Math.round(battery)}%${res?.charging ? " (charging)" : ""}`);
+  }
+  const cpu = Number(res?.cpuPercent);
+  if (Number.isFinite(cpu) && cpu >= 0) parts.push(`CPU ${Math.round(cpu)}%`);
+  const ram = Number(res?.ramAvailableMB);
+  if (Number.isFinite(ram) && ram >= 0) parts.push(`RAM available ${Math.round(ram)} MB`);
+  const uptime = Number(res?.uptimeMinutes);
+  if (Number.isFinite(uptime) && uptime >= 0) {
+    const mins = Math.round(uptime);
+    parts.push(mins >= 60 ? `Uptime ${Math.floor(mins / 60)}h ${mins % 60}m` : `Uptime ${mins}m`);
+  }
+  return parts.length ? `${parts.join(". ")}.` : "System status is unavailable on this machine.";
+}
+
 // Only send the parsed operation back to the same native session. Never
 // retry an uncertain operation and never repeat a private error aloud.
 export async function handleComputerCommand(event, bridge) {
@@ -248,6 +418,22 @@ export async function handleComputerCommand(event, bridge) {
         (parsed.action.endsWith("_this_window") && WINDOW_VERB_KINDS.has(parsed.action.slice(0, -12)))) {
       return await runWindowVerb(bridge, parsed);
     }
+    if (parsed.action === "media") {
+      if (typeof bridge.action !== "function") return "Media control is unavailable right now.";
+      const mediaResult = await bridge.action({ action: "media", media: parsed.value, ...(parsed.level !== undefined ? { level: parsed.level } : {}) });
+      return typeof mediaResult === "string" ? mediaResult : mediaResult?.text ?? "Done.";
+    }
+    if (parsed.action === "system_status") return await runSystemStatus(bridge);
+    if (parsed.action === "screenshot") {
+      const shot = await bridge.os({ kind: "screenshot" }, { timeoutMs: 45000 });
+      return typeof shot === "string" ? shot : shot?.text ?? "Screenshot saved.";
+    }
+    if (parsed.action === "show_numbers") {
+      const items = await describeAndNumber(bridge);
+      if (!items.length) return "No clickable elements were found on screen.";
+      return spokenScreenList(items);
+    }
+    if (parsed.action === "click_element") return await runScreenClick(bridge, parsed);
     const result = await bridge.os({
       kind: "local_command", nonce: event.nonce, action: parsed.action, value: parsed.value,
     }, { timeoutMs: 45000 });

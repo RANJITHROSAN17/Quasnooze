@@ -133,7 +133,11 @@ function checkPackage(pack) {
   // packed (delta +4,882 compressed). The budget rises to
   // 1 MiB + 188 KiB (1,240,576 bytes) with that measurement recorded here;
   // beyond this, trim.
-  assert.ok(pack.size > 0 && pack.size < 1_240_576, `tarball is ${pack.size} bytes`);
+  // Tranche 2 (voice media/power/battery/screenshot/mouse/show-numbers in
+  // hands-free.js + Companion.cs): measured 1,243,780 bytes packed. The
+  // budget rises to 1 MiB + 196 KiB (1,249,280 bytes) with that measurement
+  // recorded here; beyond this, trim.
+  assert.ok(pack.size > 0 && pack.size < 1_249_280, `tarball is ${pack.size} bytes`);
   const paths = pack.files.map(file => file.path);
   for (const path of paths) {
     assert.ok(!/(^|\/)(data|test|\.github)(\/|$)/.test(path), `local/development state bundled: ${path}`);

@@ -211,6 +211,26 @@ public static class QuasnoozeTyping {
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
     }
 
+    // Cursor position and synthetic mouse buttons for the voice lane's
+    // relative mouse moves and clicks. Same SendInput engine as typing;
+    // coordinates are resolved by the caller, never supplied by a model.
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
+    [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetCursorPos")] static extern bool GetCursorPosNative(out POINT lpPoint);
+    [DllImport("user32.dll", SetLastError = true)] static extern bool SetCursorPos(int x, int y);
+    public static void GetCursor(out int x, out int y) {
+        POINT p;
+        GetCursorPosNative(out p);
+        x = p.X; y = p.Y;
+    }
+    public static void SetCursor(int x, int y) { SetCursorPos(x, y); }
+    public static void ClickMouse(uint downFlags, uint upFlags) {
+        var inputs = new[] {
+            new INPUT { type = 0, U = new InputUnion { mi = new MOUSEINPUT { dwFlags = downFlags } } },
+            new INPUT { type = 0, U = new InputUnion { mi = new MOUSEINPUT { dwFlags = upFlags } } },
+        };
+        SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+    }
+
     public static void RefuseCredentialField() {
         try {
             var field = AutomationElement.FocusedElement;
@@ -2433,19 +2453,111 @@ public static class QuasnoozeCompanion {
             string typedNote = TypeIntoField(compositeField, compositeTarget, text, current, m, true);
             return (action == "launch_type" ? "Opened \"" + appName + "\". " : "Switched windows. ") + typedNote;
         }
+        if (action == "power") {
+            if (value == "lock") {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rundll32.exe", "user32.dll,LockWorkStation") { UseShellExecute = false });
+                return "Locked.";
+            }
+            if (value == "cancel") {
+                var cancel = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/a") { UseShellExecute = false });
+                bool stopped = cancel != null && cancel.WaitForExit(5000) && cancel.ExitCode == 0;
+                return stopped ? "Scheduled shutdown or restart cancelled." : "No shutdown or restart is currently scheduled.";
+            }
+            if (value != "sleep" && value != "hibernate" && value != "restart" && value != "shutdown")
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            string warning = value == "sleep" ? "Sleep the whole computer now?"
+                : value == "hibernate" ? "Hibernate the whole computer now?"
+                : value == "restart" ? "Restart the whole computer in 60 seconds?\nSay \"cancel shutdown\" within a minute to stop it."
+                : "Shut down the whole computer in 60 seconds?\nSay \"cancel shutdown\" within a minute to stop it.";
+            if (!Confirm(warning + "\nUnsaved work may be lost."))
+                throw new QuasnoozeWindows.OsFailure("DENIED", "Power action declined. Nothing was changed.");
+            if (!current()) throw new QuasnoozeWindows.OsFailure("CHANGED", "Command expired. Nothing was changed.");
+            if (value == "sleep")
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0") { UseShellExecute = false });
+            else if (value == "hibernate")
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rundll32.exe", "powrprof.dll,SetSuspendState 1,1,0") { UseShellExecute = false });
+            else if (value == "restart")
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/r /t 60") { UseShellExecute = false });
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/s /t 60") { UseShellExecute = false });
+            return value == "sleep" ? "Sleep requested."
+                : value == "hibernate" ? "Hibernate requested."
+                : value == "restart" ? "Restarting in 60 seconds. Say \"cancel shutdown\" to stop it."
+                : "Shutting down in 60 seconds. Say \"cancel shutdown\" to stop it.";
+        }
+        if (action == "mouse_move") {
+            int bar = value.IndexOf('|');
+            if (bar < 1) throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            string dir = value.Substring(0, bar);
+            int pixels;
+            if (!Int32.TryParse(value.Substring(bar + 1), out pixels) || pixels < 0 || pixels > 2000)
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            int cx, cy;
+            QuasnoozeTyping.GetCursor(out cx, out cy);
+            int nx = cx, ny = cy;
+            if (dir == "left") nx -= pixels;
+            else if (dir == "right") nx += pixels;
+            else if (dir == "up") ny -= pixels;
+            else if (dir == "down") ny += pixels;
+            else if (dir == "center") {
+                var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+                nx = bounds.X + bounds.Width / 2; ny = bounds.Y + bounds.Height / 2;
+            } else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            QuasnoozeTyping.SetCursor(nx, ny);
+            return dir == "center" ? "Mouse moved to the center of the screen." : "Mouse moved " + dir + " " + pixels + " pixels.";
+        }
+        if (action == "mouse_click") {
+            int bar = value.IndexOf('|');
+            if (bar < 1) throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            string button = value.Substring(0, bar), clicks = value.Substring(bar + 1);
+            uint down, up;
+            if (button == "left") { down = 0x0002; up = 0x0004; }
+            else if (button == "right") { down = 0x0008; up = 0x0010; }
+            else if (button == "middle") { down = 0x0020; up = 0x0040; }
+            else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            int times;
+            if (clicks == "1") times = 1;
+            else if (clicks == "2") times = 2;
+            else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            IntPtr fg = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == OwnWindowHandle() || !QuasnoozeWindows.User32.IsWindow(fg))
+                throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a window first.");
+            string clickProcess = Convert.ToString(QuasnoozeWindows.Info(fg)["process"]);
+            if (!Confirm((times == 2 ? "Double-click" : "Click") + " in " + clickProcess + " at the current mouse position?"))
+                throw new QuasnoozeWindows.OsFailure("DENIED", "Click declined.");
+            if (!current() || QuasnoozeWindows.User32.GetForegroundWindow() != fg)
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Target changed or the command expired. Nothing was clicked.");
+            for (int i = 0; i < times; i++) {
+                QuasnoozeTyping.ClickMouse(down, up);
+                if (i < times - 1) Thread.Sleep(90);
+            }
+            return "Clicked in " + clickProcess + ".";
+        }
         var field = ComputerField;
         IntPtr target = ComputerTarget;
         if (!SameField(field, target)) throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a supported field.");
         object raw;
-        if (action == "scroll" && (value == "up" || value == "down")) {
+        if (action == "scroll") {
+            string scrollDir = value; int scrollCount = 1; int scrollStar = value.IndexOf('*');
+            if (scrollStar > 0) {
+                if (!Int32.TryParse(value.Substring(scrollStar + 1), out scrollCount) || scrollCount < 1 || scrollCount > 10)
+                    throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+                scrollDir = value.Substring(0, scrollStar);
+            }
+            if (scrollDir != "up" && scrollDir != "down")
+                throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
             var node = field;
             for (int depth = 0; depth < 16 && node != null && node.Current.ProcessId == field.Current.ProcessId; depth++) {
                 if (node.TryGetCurrentPattern(ScrollPattern.Pattern, out raw)) {
                     var scroll = (ScrollPattern)raw;
                     if (scroll.Current.VerticallyScrollable) {
                         double before = scroll.Current.VerticalScrollPercent;
-                        if (!current() || !SameField(field, target)) break;
-                        scroll.Scroll(ScrollAmount.NoAmount, value == "down" ? ScrollAmount.LargeIncrement : ScrollAmount.LargeDecrement);
+                        for (int i = 0; i < scrollCount; i++) {
+                            if (!current() || !SameField(field, target)) break;
+                            scroll.Scroll(ScrollAmount.NoAmount, scrollDir == "down" ? ScrollAmount.LargeIncrement : ScrollAmount.LargeDecrement);
+                        }
                         double after = scroll.Current.VerticalScrollPercent;
                         const double SCROLL_EPSILON = 0.0001;
                         return Math.Abs(after - before) > SCROLL_EPSILON ? "Scrolled." : "Scroll movement was not confirmed.";
@@ -2651,6 +2763,51 @@ public static class QuasnoozeCompanion {
         }
         return false;
     }
+    // Battery / uptime / load snapshot for the voice lane's "battery" and
+    // status asks. Every probe fails soft to -1 (unavailable) instead of
+    // failing the request: a desktop has no battery, counters can be off.
+    static Dictionary<string, object> SystemStatus() {
+        var data = new Dictionary<string, object>();
+        try {
+            var status = System.Windows.Forms.SystemInformation.PowerStatus;
+            data["batteryPercent"] = status.BatteryLifePercent < 0 ? -1d : (double)(status.BatteryLifePercent * 100);
+            data["charging"] = status.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
+            data["powerLine"] = status.PowerLineStatus.ToString();
+        } catch (Exception) { data["batteryPercent"] = -1d; data["charging"] = false; data["powerLine"] = "Unknown"; }
+        try { data["uptimeMinutes"] = Math.Round(Environment.TickCount64 / 60000d, 1); } catch (Exception) { data["uptimeMinutes"] = -1d; }
+        try {
+            using (var cpu = new System.Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total")) {
+                cpu.NextValue();
+                Thread.Sleep(250);
+                data["cpuPercent"] = Math.Round(cpu.NextValue(), 1);
+            }
+        } catch (Exception) { data["cpuPercent"] = -1d; }
+        try {
+            using (var mem = new System.Diagnostics.PerformanceCounter("Memory", "Available MBytes")) {
+                data["ramAvailableMB"] = (double)mem.NextValue();
+            }
+        } catch (Exception) { data["ramAvailableMB"] = -1d; }
+        return data;
+    }
+
+    // Primary-screen PNG into Pictures\Quasnooze\: the voice lane's
+    // "take a screenshot". Stays on this machine; the path is reported
+    // back, the pixels never leave the companion.
+    static Dictionary<string, object> CaptureScreenshot() {
+        string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Quasnooze");
+        System.IO.Directory.CreateDirectory(dir);
+        string name = "screenshot-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".png";
+        string path = System.IO.Path.Combine(dir, name);
+        var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+        using (var bmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height))
+        using (var g = System.Drawing.Graphics.FromImage(bmp)) {
+            g.CopyFromScreen(bounds.X, bounds.Y, 0, 0, bounds.Size);
+            bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        var info = new System.IO.FileInfo(path);
+        return new Dictionary<string, object> { { "path", path }, { "bytes", (double)info.Length } };
+    }
+
 
     // Typed OS requests from the Node side: {op:"os", id, kind, ..., deadline}.
     // Every reply carries {ok, text, code, data}; a host that cannot answer is
@@ -2807,6 +2964,18 @@ public static class QuasnoozeCompanion {
                     result = ok
                         ? "Typed " + info["sent"] + " characters into \"" + info["title"] + "\" (" + info["process"] + ")."
                         : info["detail"] + " Sent " + info["sent"] + " of " + info["keystrokes"] + " characters; no further characters will be sent.";
+                    break;
+                }
+                case "system_status": {
+                    data = SystemStatus();
+                    result = "System status collected.";
+                    ok = true;
+                    break;
+                }
+                case "screenshot": {
+                    data = CaptureScreenshot();
+                    result = "Screenshot saved to " + Convert.ToString(data["path"]) + ".";
+                    ok = true;
                     break;
                 }
                 default:
