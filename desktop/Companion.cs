@@ -245,7 +245,7 @@ public static class QuasnoozeTyping {
             list.Add(MakeMouseInput(0x0001, ix, iy, 0));
         }
         list.Add(MakeMouseInput(LEFT_UP, x2, y2, 0));
-        SendInput(list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
     }
     static INPUT MakeMouseInput(uint flags, int x, int y, uint data) {
         return new INPUT {
@@ -253,7 +253,7 @@ public static class QuasnoozeTyping {
             U = new InputUnion {
                 mi = new MOUSEINPUT {
                     dx = x, dy = y, mouseData = 0,
-                    dwFlags = flags, time = 0, dwExtraInfo = IntPtr.Zero
+                    dwFlags = flags, time = 0, dwExtraInfo = UIntPtr.Zero
                 }
             }
         };
@@ -1137,9 +1137,11 @@ public static partial class QuasnoozeScreen {
             var descendants = automation.FindAll(System.Windows.Automation.TreeScope.Descendants, condition);
             foreach (var el in descendants) {
                 if (list.Count >= 9) break;
-                var rect = el.Current.BoundingRectangle;
-                var handle = el.Current.NativeWindowHandle;
-                var name = el.Current.Name;
+                var ae = el as System.Windows.Automation.AutomationElement;
+                if (ae == null) continue;
+                var rect = ae.Current.BoundingRectangle;
+                var handle = ae.Current.NativeWindowHandle;
+                var name = ae.Current.Name;
                 if (handle == IntPtr.Zero) continue;
                 list.Add(Tuple.Create(new System.Drawing.Point((int)rect.Left, (int)rect.Top), (int)rect.Width, handle, name));
             }
@@ -3550,11 +3552,11 @@ public static class QuasnoozeCompanion {
                     string path = System.IO.Path.Combine(dir, name);
                     if (System.IO.File.Exists(path)) {
                         data = new Dictionary<string, object> { { "path", path }, { "existed", true } };
-                        result = """ + name + "" already exists at " + path + ". Nothing was overwritten.";
+                        result = "\"" + name + "\" already exists at " + path + ". Nothing was overwritten.";
                     } else {
                         System.IO.File.WriteAllText(path, "");
                         data = new Dictionary<string, object> { { "path", path }, { "existed", false } };
-                        result = "Created file "" + name + "" at " + path + ".";
+                        result = "Created file \"" + name + "\" at " + path + ".";
                     }
                     ok = true;
                     break;
@@ -3566,7 +3568,7 @@ public static class QuasnoozeCompanion {
                         : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
                     if (!System.IO.File.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file found to delete.");
                     // Destructive: name the file in the confirmation.
-                    if (!QuasnoozeCompanion.Confirm("Delete the file "" + System.IO.Path.GetFileName(delPath) + ""? This cannot be undone."))
+                    if (!QuasnoozeCompanion.Confirm("Delete the file \"" + System.IO.Path.GetFileName(delPath) + "\"? This cannot be undone."))
                         throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
                     System.IO.File.Delete(delPath);
                     data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
@@ -3580,7 +3582,7 @@ public static class QuasnoozeCompanion {
                         throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new file name to rename to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                     string newPath = System.IO.Path.Combine(dir, newName);
-                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named "" + newName + "" already exists.");
+                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named \"" + newName + "\" already exists.");
                     // Renames the most recently touched file placeholder.
                     string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
