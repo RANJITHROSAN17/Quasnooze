@@ -4,12 +4,25 @@
 // small model's stale training prior ("today's date is July 28, 2023").
 import { config } from "./config.js";
 import { localDateTimeLine } from "./clock-line.js";
+// Native Q&A is loopback-only by design (see header): honor a configured
+// loopback Ollama URL (custom port or host), never a remote one. Local
+// copy of the loopback check (egress.js keeps the canonical one): this
+// module is loaded standalone by the bridge test sandbox's file subset,
+// so it must not grow imports beyond config/clock-line.
+function isLoopbackUrl(value) {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "localhost" || host.endsWith(".localhost") || host === "::1" || host === "[::1]" || /^127(?:\.\d{1,3}){3}$/.test(host);
+  } catch { return false; }
+}
+const configuredBase = String(config.llm?.ollamaUrl || "").replace(/\/+$/, "");
+const OLLAMA_BASE = configuredBase && isLoopbackUrl(configuredBase) ? configuredBase : "http://127.0.0.1:11434";
 const roles = ["Give the clearest direct answer.", "Reason independently and check assumptions.",
   "Give a practical answer with a concrete example.", "Check common mistakes and give a concise answer."];
 
 async function api(path, body, signal) {
   const limit = AbortSignal.timeout(path === "chat" ? 75000 : 5000);
-  const res = await fetch("http://127.0.0.1:11434/api/" + path, {
+  const res = await fetch(OLLAMA_BASE + "/api/" + path, {
     redirect: "error", signal: signal ? AbortSignal.any([signal, limit]) : limit,
     ...(body ? { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body) } : {})
   });
@@ -34,8 +47,18 @@ export async function answer(question, choice, signal, request = api) {
     signal.throwIfAborted();
     try {
       const info = await request("show",{model},signal);
-      if (info.remote_host || info.remote_model || !info.model_info ||
-          !info.capabilities?.includes("completion")) continue;
+      // Compatibility gate. Ollama builds that predate capabilities
+      // reporting omit the field (and some responses carry an empty
+      // list or no model_info): that means "unknown", not
+      // "incompatible" — the chat attempt below is the real test, and
+      // a failed draft is skipped. Only a present, non-empty
+      // capabilities list without "completion" (embeddings,
+      // rerankers) disqualifies a model, alongside explicitly
+      // remote/cloud ones. (Candidates already passed installed()'s
+      // local-only name/remote filters.)
+      const caps = info.capabilities;
+      if (info.remote_host || info.remote_model ||
+          (Array.isArray(caps) && caps.length > 0 && !caps.includes("completion"))) continue;
       pool.push(model);
       if (pool.length === 4) break;
     } catch { signal.throwIfAborted(); }

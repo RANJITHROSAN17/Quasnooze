@@ -141,9 +141,19 @@ function checkPackage(pack) {
   // Linux measured 1,244,021 bytes (~0.4% headroom). A CRLF working tree
   // (Windows checkout) measures 1,249,367 bytes — over the old budget.
   // The budget rises to 1 MiB + 208 KiB (1,261,824 bytes), ~12.5 KB above
-  // the CRLF measurement, with that measurement recorded here; beyond
-  // this, trim (the budget has only ever risen — see history above).
-  assert.ok(pack.size > 0 && pack.size < 1_261_824, `tarball is ${pack.size} bytes (budget 1261824)`);
+  // the CRLF measurement, with that measurement recorded here. The utterance
+  // corpus parser additions in src/hands-free.js added ~400 bytes on Linux;
+  // the budget rises to 1 MiB + 209 KiB (1,265,248 bytes) to absorb that
+  // growth, still ~14 KB above the CRLF measurement. Beyond this, trim
+  // (the budget has only ever risen — see history above).
+  // #156 (task-scoped MCP routing: src/mcp/router.js + agent/mcp wiring,
+  // landing on top of #618) measured 1,268,557 bytes packed from an LF tree
+  // and 1,274,167 from a CRLF-converted tree (delta +5,610, matching the
+  // historical CRLF overhead). No lossless
+  // PNG trim remains (0 metadata bytes in the packed set). The budget rises
+  // to 1 MiB + 232 KiB (1,286,144 bytes), ~12 KB above the CRLF measurement,
+  // with that measurement recorded here; beyond this, trim.
+  assert.ok(pack.size > 0 && pack.size < 1_286_144, `tarball is ${pack.size} bytes (budget 1286144)`);
   const paths = pack.files.map(file => file.path);
   for (const path of paths) {
     assert.ok(!/(^|\/)(data|test|\.github)(\/|$)/.test(path), `local/development state bundled: ${path}`);

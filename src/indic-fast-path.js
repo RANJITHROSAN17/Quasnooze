@@ -35,7 +35,41 @@ const HI_NATIVE_AMOUNT_WORDS = Object.freeze({
   "पंद्रह": 15, "सोलह": 16, "सत्रह": 17, "अठारह": 18, "उन्नीस": 19, "बीस": 20,
   "तीस": 30, "चालीस": 40, "पचास": 50, "साठ": 60, "सत्तर": 70, "अस्सी": 80, "नब्बे": 90, "सौ": 100,
 });
-const AMOUNT_MAPS = [TA_AMOUNT_WORDS, HI_AMOUNT_WORDS, TA_NATIVE_AMOUNT_WORDS, HI_NATIVE_AMOUNT_WORDS];
+const KN_AMOUNT_WORDS = Object.freeze({
+  ondu: 1, huru: 1, hasu: 1, naga: 1,
+  iralu: 2, eralu: 2,
+  mooru: 3,
+  nalku: 4, nalgu: 4,
+  anja: 5, ambaru: 5,
+  aru: 6, aaru: 6,
+  eelu: 7,
+  ettu: 8, etta: 8,
+  onbadu: 9, onbathu: 9,
+  pathu: 10, patha: 10,
+  hadinanu: 11,
+  hunnu: 12,
+  hadimooru: 13,
+  hadinalu: 14,
+  hadinanja: 15,
+  hadinaru: 16,
+  hadinaezhu: 17,
+  hadinaettu: 18,
+  hadinaonbadu: 19,
+  iruvu: 20, irubu: 20,
+  muppathu: 30,
+  narpathu: 40,
+  aimbadhu: 50, aimbadu: 50,
+  arupadhu: 60, arupathu: 60,
+  eezhupadhu: 70, eezhupathu: 70,
+  ettupadhu: 80, ettupathu: 80,
+  thonnuru: 90, thonnooru: 90,
+  nooru: 100,
+});
+const KN_NATIVE_AMOUNT_WORDS = Object.freeze({
+  "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10,
+  "ಹನ್ನೆರಡು": 12, "ಹದಿನೈದು": 15, "ಇಪ್ಪತ್ತು": 20, "ಮುಪ್ಪತ್ತು": 30, "ನಲ್ಲಿ ವರ್ಷ": 40, "ಐವತ್ತು": 50, "ಅರುವತ್ತು": 60, "ಎ಴ತ್ತು": 70, "ಎಂಟುವತ್ತು": 80, "ತೊನ್ನೂರು": 90, "ನೂರು": 100,
+});
+const AMOUNT_MAPS = [TA_AMOUNT_WORDS, HI_AMOUNT_WORDS, KN_AMOUNT_WORDS, TA_NATIVE_AMOUNT_WORDS, HI_NATIVE_AMOUNT_WORDS, KN_NATIVE_AMOUNT_WORDS];
 
 function amountValue(token) {
   const raw = String(token ?? "").trim();
