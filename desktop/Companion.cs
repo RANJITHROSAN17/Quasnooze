@@ -3223,7 +3223,7 @@ public static class QuasnoozeCompanion {
                     string folderName = Value(m, "value");
                     if (string.IsNullOrWhiteSpace(folderName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "Folder name is empty.");
                     string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string target = System.IO.Path.Join(docsDir, folderName);
+                    string target = System.IO.Path.Combine(docsDir, folderName);
                     if (System.IO.Directory.Exists(target)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder with that name already exists in Documents.");
                     System.IO.Directory.CreateDirectory(target);
                     var folderInfo = new Dictionary<string, object> { { "path", target }, { "name", folderName } };
@@ -3248,7 +3248,7 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrWhiteSpace(fileName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "No filename provided for save as.");
                     if (!fileName.Contains(".")) fileName += ".txt";
                     string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string targetPath = System.IO.Path.Join(docsDir, fileName);
+                    string targetPath = System.IO.Path.Combine(docsDir, fileName);
                     if (!Confirm("Save \"" + fileName + "\' to Documents?\n\n" + targetPath)) throw new InvalidOperationException("Save was denied.");
                     System.IO.File.WriteAllText(targetPath, content);
                     var saveInfo = new Dictionary<string, object> { { "path", targetPath }, { "bytes", System.Text.Encoding.UTF8.GetByteCount(content) } };
@@ -3546,7 +3546,7 @@ public static class QuasnoozeCompanion {
                     // Creates an empty file in Documents. Deterministic, no AI.
                     string name = SanitizeName(Value(m, "value"));
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string path = System.IO.Path.Join(dir, name);
+                    string path = System.IO.Path.Combine(dir, name);
                     if (System.IO.File.Exists(path)) {
                         data = new Dictionary<string, object> { { "path", path }, { "existed", true } };
                         result = "\"" + name + "\" already exists at " + path + ". Nothing was overwritten.";
@@ -3561,8 +3561,8 @@ public static class QuasnoozeCompanion {
                 case "delete_file": {
                     string target = Value(m, "value");
                     string delPath = target.Equals("this", StringComparison.OrdinalIgnoreCase)
-                        ? System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "quasnooze-selected.txt")
-                        : System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
+                        ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "quasnooze-selected.txt")
+                        : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
                     if (!System.IO.File.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file found to delete.");
                     // Destructive: name the file in the confirmation.
                     if (!QuasnoozeCompanion.Confirm("Delete the file \"" + System.IO.Path.GetFileName(delPath) + "\"? This cannot be undone."))
@@ -3578,10 +3578,10 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
                         throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new file name to rename to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string newPath = System.IO.Path.Join(dir, newName);
+                    string newPath = System.IO.Path.Combine(dir, newName);
                     if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named \"" + newName + "\" already exists.");
                     // Renames the most recently touched file placeholder.
-                    string oldPath = System.IO.Path.Join(dir, "quasnooze-selected.txt");
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
@@ -3607,9 +3607,9 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
                         throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new folder name to rename to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string newPath = System.IO.Path.Join(dir, newName);
+                    string newPath = System.IO.Path.Combine(dir, newName);
                     if (System.IO.Directory.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder named \"" + newName + "\" already exists.");
-                    string oldPath = System.IO.Path.Join(dir, "quasnooze-selected-folder");
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected-folder");
                     if (!System.IO.Directory.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder to rename was found.");
                     System.IO.Directory.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
@@ -3622,11 +3622,11 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrEmpty(dest) || dest.Equals("this", StringComparison.OrdinalIgnoreCase))
                         throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Provide a destination folder or path to move the file to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string destDir = System.IO.Path.Join(dir, dest);
+                    string destDir = System.IO.Path.Combine(dir, dest);
                     System.IO.Directory.CreateDirectory(destDir);
-                    string oldPath = System.IO.Path.Join(dir, "quasnooze-selected.txt");
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
-                    string newPath = System.IO.Path.Join(destDir, System.IO.Path.GetFileName(oldPath));
+                    string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
                     if (System.IO.File.Exists(newPath)) System.IO.File.Delete(newPath);
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
