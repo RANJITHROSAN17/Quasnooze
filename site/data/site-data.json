@@ -434,7 +434,7 @@
     ],
     "prAuthors": {
       "count": 25,
-      "totalPrs": 356,
+      "totalPrs": 374,
       "authors": [
         {
           "login": "RANJITHROSAN17",
@@ -442,7 +442,7 @@
           "isBot": false,
           "profile": "https://github.com/RANJITHROSAN17",
           "avatar": "https://github.com/RANJITHROSAN17.png?size=112",
-          "prs": 291
+          "prs": 308
         },
         {
           "login": "dependabot",
@@ -493,19 +493,19 @@
           "prs": 4
         },
         {
-          "login": "jay23606",
-          "display": "jay23606",
-          "isBot": false,
-          "profile": "https://github.com/jay23606",
-          "avatar": "https://github.com/jay23606.png?size=112",
-          "prs": 3
-        },
-        {
           "login": "ui-manshi",
           "display": "ui-manshi",
           "isBot": false,
           "profile": "https://github.com/ui-manshi",
           "avatar": "https://github.com/ui-manshi.png?size=112",
+          "prs": 4
+        },
+        {
+          "login": "jay23606",
+          "display": "jay23606",
+          "isBot": false,
+          "profile": "https://github.com/jay23606",
+          "avatar": "https://github.com/jay23606.png?size=112",
           "prs": 3
         },
         {
