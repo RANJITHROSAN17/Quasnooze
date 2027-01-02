@@ -49,13 +49,15 @@ export async function answer(question, choice, signal, request = api) {
       const info = await request("show",{model},signal);
       // Compatibility gate. Ollama builds that predate capabilities
       // reporting omit the field (and some responses carry an empty
-      // list): that means "unknown", not "incompatible" — the chat
-      // attempt below is the real test, and a failed draft is skipped.
-      // Only a present, non-empty capabilities list without
-      // "completion" (embeddings, rerankers) disqualifies a model,
-      // alongside explicitly remote/cloud ones.
+      // list or no model_info): that means "unknown", not
+      // "incompatible" — the chat attempt below is the real test, and
+      // a failed draft is skipped. Only a present, non-empty
+      // capabilities list without "completion" (embeddings,
+      // rerankers) disqualifies a model, alongside explicitly
+      // remote/cloud ones. (Candidates already passed installed()'s
+      // local-only name/remote filters.)
       const caps = info.capabilities;
-      if (info.remote_host || info.remote_model || !info.model_info ||
+      if (info.remote_host || info.remote_model ||
           (Array.isArray(caps) && caps.length > 0 && !caps.includes("completion"))) continue;
       pool.push(model);
       if (pool.length === 4) break;
