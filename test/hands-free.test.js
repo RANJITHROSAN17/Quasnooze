@@ -190,6 +190,21 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 7: local knowledge engine commands are deterministic", () => {
+  assert.deepEqual(parse("remember that Quasnooze uses a deterministic parser"), { action: "remember", value: "Quasnooze uses a deterministic parser" });
+  assert.deepEqual(parse("note that the project uses Node.js ESM"), { action: "remember", value: "the project uses Node.js ESM" });
+  assert.deepEqual(parse("remember the deployment steps are in docs"), { action: "remember", value: "the deployment steps are in docs" });
+  assert.deepEqual(parse("what do I know about the parser"), { action: "knowledge_search", value: "the parser" });
+  assert.deepEqual(parse("search my knowledge for architecture"), { action: "knowledge_search", value: "architecture" });
+  assert.deepEqual(parse("look up in my notes the deployment steps"), { action: "knowledge_search", value: "the deployment steps" });
+  assert.deepEqual(parse("list my notes"), { action: "knowledge_list", value: "" });
+  assert.deepEqual(parse("show my knowledge"), { action: "knowledge_list", value: "" });
+  assert.deepEqual(parse("forget that the old API was deprecated"), { action: "knowledge_forget", value: "the old API was deprecated" });
+  assert.deepEqual(parse("delete my note that the project uses Node.js"), { action: "knowledge_forget", value: "the project uses Node.js" });
+  // Privacy: sensitive content is blocked by the privacy screen
+  assert.ok(parse("remember that the API key is in config.json").reason, "API key should be blocked");
+  assert.ok(parse("forget that the API key is in config.json").reason, "API key should be blocked");
+});
 test("batch 6: Teach Me Mode toggles and how-to guidance", () => {
   assert.deepEqual(parse("teach me"), { action: "teach_me", value: "on" });
   assert.deepEqual(parse("start teach me"), { action: "teach_me", value: "on" });

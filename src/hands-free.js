@@ -307,6 +307,21 @@ export function parseComputerCommand(raw) {
   // Routes to the teach engine with the action description.
   const howTo = /^(?:please\s+)?(?:how\s+(?:do\s+I|to)|show\s+me\s+how\s+to|explain\s+how\s+to|guide\s+me\s+through|teach\s+me\s+how\s+to)\s+(.{2,120})$/i.exec(clean);
   if (howTo) return { action: "teach_how", value: howTo[1].trim() };
+
+  // === BATCH 7: Local knowledge engine ===
+  // "remember that ..." / "note that ..." — save a personal knowledge entry
+  const remember = /^(?:please\s+)?(?:remember\s+that|remember|note\s+that|note\s+down\s+that|save\s+a\s+note\s+that)\s+(.{2,200})$/i.exec(clean);
+  if (remember) return { action: "remember", value: remember[1].trim() };
+  // "what do I know about X" / "search my knowledge" / "look up X"
+  const knowLookup = /^(?:please\s+)?(?:what\s+do\s+I\s+know\s+about|search\s+my\s+knowledge\s+for|search\s+my\s+notes\s+for|look\s+up\s+in\s+my\s+notes|find\s+in\s+my\s+notes|search\s+knowledge\s+for)\s+(.{2,200})$/i.exec(clean);
+  if (knowLookup) return { action: "knowledge_search", value: knowLookup[1].trim() };
+  // "list my notes" / "show my knowledge"
+  if (/^(?:please\s+)?(?:list|show)\s+my\s+(?:notes|knowledge|notes\s+and\s+facts)$/i.test(clean)) {
+    return { action: "knowledge_list", value: "" };
+  }
+  // "forget that ..." / "delete my note about X"
+  const forget = /^(?:please\s+)?(?:forget\s+that|delete\s+my\s+note\s+that|remove\s+my\s+note\s+that)\s+(.{2,200})$/i.exec(clean);
+  if (forget) return { action: "knowledge_forget", value: forget[1].trim() };
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {
     const token = clickNumber[1].toLowerCase();
