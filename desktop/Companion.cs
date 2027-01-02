@@ -3309,6 +3309,63 @@ public static class QuasnoozeCompanion {
                     ok = true;
                     break;
                 }
+                case "assistant": {
+                    // Windows resident assistant control.
+                    string aval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "action", aval } };
+                    switch (aval) {
+                        case "summon":
+                            Summon();
+                            msg = "Quasnooze assistant summoned. The chat panel is ready.";
+                            break;
+                        case "show":
+                            ShowChat();
+                            msg = "Quasnooze assistant panel shown.";
+                            break;
+                        case "hide":
+                            if (ChatWindow != null && !ChatWindow.IsDisposed) {
+                                ChatWindow.Invoke(new Action(() => ChatWindow.Hide()));
+                            }
+                            msg = "Quasnooze assistant panel hidden. The resident stays in the tray.";
+                            break;
+                        case "toggle":
+                            if (ChatWindow != null && !ChatWindow.IsDisposed && !ChatWindow.Visible) {
+                                ChatWindow.Invoke(new Action(() => { ChatWindow.Show(); ChatWindow.BringToFront(); }));
+                                msg = "Quasnooze assistant panel shown.";
+                            } else if (ChatWindow != null && !ChatWindow.IsDisposed) {
+                                ChatWindow.Invoke(new Action(() => ChatWindow.Hide()));
+                                msg = "Quasnooze assistant panel hidden.";
+                            } else {
+                                ShowChat();
+                                msg = "Quasnooze assistant panel shown.";
+                            }
+                            break;
+                        case "panel":
+                            ShowChat();
+                            msg = "Quasnooze assistant panel opened.";
+                            break;
+                        case "tray_show":
+                            if (Tray != null) { Tray.Visible = true; msg = "Quasnooze tray icon shown."; }
+                            else msg = "No tray icon is active.";
+                            break;
+                        case "tray_hide":
+                            if (Tray != null) { Tray.Visible = false; msg = "Quasnooze tray icon hidden."; }
+                            else msg = "No tray icon is active.";
+                            break;
+                        case "status":
+                            bool running = Tray != null && Tray.Visible;
+                            msg = running
+                                ? "Quasnooze assistant is running. The tray icon is visible and the resident is active."
+                                : "Quasnooze assistant may not be running. Check the tray or start it from the launcher.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown assistant action.");
+                    }
+                    result = msg;
+                    ok = true;
+                    break;
+                }
                 case "launch_app": {
                     var info = QuasnoozeWindows.LaunchApp(Value(m, "name"));
                     data = info; ok = true;

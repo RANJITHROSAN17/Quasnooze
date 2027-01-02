@@ -190,6 +190,29 @@ test("batch 5: visual numbered controls show/clear variants", () => {
   assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
   assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
 });
+test("batch 9: Windows resident assistant controls are deterministic", () => {
+  assert.deepEqual(parse("summon quasnooze"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("wake the assistant"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("invoke quasnooze"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("show quasnooze"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("show the assistant"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("open the assistant panel"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("hide quasnooze"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("hide the assistant"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("close the assistant panel"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("toggle the assistant"), { action: "assistant", value: "toggle" });
+  assert.deepEqual(parse("toggle quasnooze"), { action: "assistant", value: "toggle" });
+  assert.deepEqual(parse("quasnooze chat"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze panel"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze dashboard"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("open quasnooze chat"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze deck"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("show tray icon"), { action: "assistant", value: "tray_show" });
+  assert.deepEqual(parse("hide tray icon"), { action: "assistant", value: "tray_hide" });
+  assert.deepEqual(parse("is quasnooze running"), { action: "assistant", value: "status" });
+  assert.deepEqual(parse("assistant status"), { action: "assistant", value: "status" });
+  assert.deepEqual(parse("quasnooze status"), { action: "assistant", value: "status" });
+});
 test("batch 8: operating mode switching and local AI commands", () => {
   // Mode A: Computer Control
   assert.deepEqual(parse("computer mode"), { action: "work_mode", value: "mode_a" });

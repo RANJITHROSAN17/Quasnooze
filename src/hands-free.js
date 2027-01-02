@@ -200,6 +200,17 @@ export function parseComputerCommand(raw) {
   // previously "start work mode" matched the app pattern and failed).
   if (/^(?:start|enable|activate)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "on" };
   if (/^(?:stop|disable|deactivate|end)\s+work\s+mode$/i.test(clean)) return { action: "work_mode", value: "off" };
+  // Resident assistant panel guards: must precede launch/close_app so
+  // "open the assistant panel" is not captured as a launch.
+  if (/^(?:please\s+)?(?:show|open|bring\s+up|display)\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant|assistant\s+panel|chat\s+panel)$/i.test(clean)) {
+    return { action: "assistant", value: "show" };
+  }
+  if (/^(?:please\s+)?(?:hide|dismiss|close|collapse)\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant|assistant\s+panel|chat\s+panel)$/i.test(clean)) {
+    return { action: "assistant", value: "hide" };
+  }
+  if (/^(?:please\s+)?(?:quasnooze\s+(?:chat|panel|dashboard|deck)|open\s+quasnooze\s+(?:chat|panel|dashboard|deck))$/i.test(clean)) {
+    return { action: "assistant", value: "panel" };
+  }
   // Teach Me Mode guards: must be checked before the launch handler so
   // "start teach me" doesn't get captured as a launch of "teach me".
   if (/^(?:please\s+)?(?:start|enable|turn\s+on|activate)\s+(?:teach\s+me\s+mode|teach\s+mode|teach\s+me|guide\s+mode|learning\s+mode)$/i.test(clean)) {
@@ -347,6 +358,37 @@ export function parseComputerCommand(raw) {
   // "what can you do locally" — local AI capability report
   if (/^(?:please\s+)?(?:what\s+can\s+you\s+do\s+locally|local\s+capabilities|what\s+can\s+you\s+do\s+offline|offline\s+capabilities)$/i.test(clean)) {
     return { action: "local_status", value: "" };
+  }
+
+  // === BATCH 9: Windows resident assistant ===
+  // Summon/wake the assistant
+  if (/^(?:please\s+)?(?:summon|wake|invoke|activate)\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant)$/i.test(clean)) {
+    return { action: "assistant", value: "summon" };
+  }
+  // Show/hide/toggle the assistant panel
+  if (/^(?:please\s+)?(?:show|open|bring\s+up|display)\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant|assistant\s+panel|chat\s+panel)$/i.test(clean)) {
+    return { action: "assistant", value: "show" };
+  }
+  if (/^(?:please\s+)?(?:hide|dismiss|close|collapse)\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant|assistant\s+panel|chat\s+panel)$/i.test(clean)) {
+    return { action: "assistant", value: "hide" };
+  }
+  if (/^(?:please\s+)?toggle\s+(?:the\s+)?(?:quasnooze|assistant|resident\s+assistant|assistant\s+panel)$/i.test(clean)) {
+    return { action: "assistant", value: "toggle" };
+  }
+  // Quasnooze-specific panel commands
+  if (/^(?:please\s+)?(?:quasnooze\s+(?:chat|panel|dashboard|deck)|open\s+quasnooze\s+(?:chat|panel|dashboard|deck))$/i.test(clean)) {
+    return { action: "assistant", value: "panel" };
+  }
+  // Tray icon controls
+  if (/^(?:please\s+)?(?:show|open)\s+(?:the\s+)?(?:quasnooze\s+)?tray\s+icon$/i.test(clean)) {
+    return { action: "assistant", value: "tray_show" };
+  }
+  if (/^(?:please\s+)?(?:hide|close)\s+(?:the\s+)?(?:quasnooze\s+)?tray\s+icon$/i.test(clean)) {
+    return { action: "assistant", value: "tray_hide" };
+  }
+  // Assistant status
+  if (/^(?:please\s+)?(?:is\s+(?:the\s+)?(?:quasnooze|assistant)\s+(?:running|active|on)|assistant\s+status|quasnooze\s+status)$/i.test(clean)) {
+    return { action: "assistant", value: "status" };
   }
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {
