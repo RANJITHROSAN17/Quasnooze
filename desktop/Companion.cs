@@ -2556,7 +2556,7 @@ public static class QuasnoozeCompanion {
             IntPtr fg = QuasnoozeWindows.User32.GetForegroundWindow();
             if (fg == IntPtr.Zero || fg == own) continue;
             try {
-                if (Convert.ToDouble(QuasnoozeWindows.Info(fg)["pid"]) == pid) return fg;
+                if (Convert.ToInt32(QuasnoozeWindows.Info(fg)["pid"]) == Convert.ToInt32(pid)) return fg;
             } catch (Exception) { }
         }
         return IntPtr.Zero;
