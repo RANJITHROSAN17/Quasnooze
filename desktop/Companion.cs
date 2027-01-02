@@ -3624,7 +3624,7 @@ public static class QuasnoozeCompanion {
                     if (string.IsNullOrEmpty(dest) || dest.Equals("this", StringComparison.OrdinalIgnoreCase))
                         throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Provide a destination folder or path to move the file to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string destDir = System.IO.Path.Combine(dir, dest);
+                    string destDir = System.IO.Path.Join(dir, dest);
                     System.IO.Directory.CreateDirectory(destDir);
                     string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
