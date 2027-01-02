@@ -118,17 +118,20 @@ export function buildSiteData({
         // hardcoded; if the artifact is missing, the build fails.
         const bench = readArtifact("results/verify-benchmark.json");
         const s = bench.summary;
+        // Only deterministic outcome counts are embedded. The artifact's
+        // environment.timestamp and the latency timings (p50/p95) change on
+        // every benchmark run — the freshness test in bench.test.js
+        // regenerates the artifact in-process with fresh timings — so
+        // including them would make --check non-deterministic: the site-data
+        // would always look stale after any benchmark run. The committed
+        // artifact still records the timestamp and timings for provenance,
+        // and they remain published in docs/BENCHMARK-RESULTS.md.
         return {
           injectedFaults: s.faults.total,
           detectedFaults: s.faults.caught,
           silentWrongSuccesses: s.silentWrongSuccesses,
           totalScenarios: s.total,
           verdictsCorrect: s.passed,
-          readBackMedianMs: s.latency.p50_ms,
-          readBackP95Ms: s.latency.p95_ms,
-          readBackSamples: s.latency.n,
-          measuredAt: s.environment.timestamp,
-          commit: s.environment.commit,
         };
       })(),
       conversation: baseline.conversation,

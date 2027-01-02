@@ -44,12 +44,7 @@
       "detectedFaults": 34,
       "silentWrongSuccesses": 0,
       "totalScenarios": 56,
-      "verdictsCorrect": 56,
-      "readBackMedianMs": 0.122,
-      "readBackP95Ms": 2.369,
-      "readBackSamples": 56,
-      "measuredAt": "2027-01-02T21:18:13.926Z",
-      "commit": "c61545f"
+      "verdictsCorrect": 56
     },
     "conversation": {
       "passed": 60,
