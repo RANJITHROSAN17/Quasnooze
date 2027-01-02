@@ -54,6 +54,285 @@ test("window verbs and running-apps listing parse deterministically", () => {
   assert.deepEqual(parse("show running apps"), { action: "list_windows", value: "" });
   assert.deepEqual(parse("what is open"), { action: "list_windows", value: "" });
 });
+test("defect #6: maximize this window is deterministic, not AI", () => {
+  assert.deepEqual(parse("maximize this window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximize the window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximise this window"), { action: "maximize_window", value: "this" });
+  assert.deepEqual(parse("maximize Notepad"), { action: "maximize_window", value: "Notepad" });
+});
+test("defect #7: start work mode is a mode toggle, not an app name", () => {
+  assert.deepEqual(parse("start work mode"), { action: "work_mode", value: "on" });
+  assert.deepEqual(parse("enable work mode"), { action: "work_mode", value: "on" });
+  assert.deepEqual(parse("stop work mode"), { action: "work_mode", value: "off" });
+  assert.deepEqual(parse("disable work mode"), { action: "work_mode", value: "off" });
+});
+test("defect #1: create a folder is deterministic, not AI", () => {
+  assert.deepEqual(parse("create a folder"), { action: "create_folder", value: "New Folder" });
+  assert.deepEqual(parse("make a folder"), { action: "create_folder", value: "New Folder" });
+  assert.deepEqual(parse("create a folder called Reports"), { action: "create_folder", value: "Reports" });
+  assert.deepEqual(parse("make a folder named Designs"), { action: "create_folder", value: "Designs" });
+});
+test("defect #2: save as is deterministic, not AI", () => {
+  assert.deepEqual(parse("save as report.txt"), { action: "save_as", value: "report.txt" });
+  assert.deepEqual(parse("save the file as notes.md"), { action: "save_as", value: "notes.md" });
+  assert.deepEqual(parse("save as demo"), { action: "save_as", value: "demo" });
+});
+test("defect #3: open Chrome/Edge/Firefox and search is deterministic", () => {
+  assert.deepEqual(parse("open Chrome and search for python tutorials"), { action: "search", value: "python tutorials", browser: "chrome" });
+  assert.deepEqual(parse("open Edge and search for news"), { action: "search", value: "news", browser: "edge" });
+  assert.deepEqual(parse("open Firefox and search for docs"), { action: "search", value: "docs", browser: "firefox" });
+});
+test("defect #8: create/make file is deterministic, not AI", () => {
+  assert.deepEqual(parse("create file"), { action: "create_file", value: "new-file.txt" });
+  assert.deepEqual(parse("make file"), { action: "create_file", value: "new-file.txt" });
+  assert.deepEqual(parse("create a file called report.txt"), { action: "create_file", value: "report.txt" });
+});
+test("defect #9: copy all/the text is deterministic Ctrl+C", () => {
+  assert.deepEqual(parse("copy all"), { action: "key", value: "ctrl+c" });
+  assert.deepEqual(parse("copy the text"), { action: "key", value: "ctrl+c" });
+  assert.deepEqual(parse("copy everything"), { action: "key", value: "ctrl+c" });
+});
+test("defect #10: delete file is deterministic, not AI", () => {
+  assert.deepEqual(parse("delete this file"), { action: "delete_file", value: "this" });
+  assert.deepEqual(parse("delete file report.txt"), { action: "delete_file", value: "report.txt" });
+});
+test("defect #11: rename and move file are deterministic, not AI", () => {
+  assert.deepEqual(parse("rename file"), { action: "rename_file", value: "this" });
+  assert.deepEqual(parse("rename the file to newname.txt"), { action: "rename_file", value: "newname.txt" });
+  assert.deepEqual(parse("move file"), { action: "move_file", value: "this" });
+  assert.deepEqual(parse("move the file to folder"), { action: "move_file", value: "folder" });
+});
+test("defect #12: brightness controls are deterministic", () => {
+  assert.deepEqual(parse("increase brightness"), { action: "display", value: "brightness_up" });
+  assert.deepEqual(parse("turn up brightness"), { action: "display", value: "brightness_up" });
+  assert.deepEqual(parse("decrease brightness"), { action: "display", value: "brightness_down" });
+  assert.deepEqual(parse("dim the screen"), { action: "display", value: "brightness_down" });
+});
+test("defect #13: wifi/bluetooth toggles are deterministic", () => {
+  assert.deepEqual(parse("turn on wifi"), { action: "connectivity", value: "wifi_on" });
+  assert.deepEqual(parse("turn off wifi"), { action: "connectivity", value: "wifi_off" });
+  assert.deepEqual(parse("toggle wifi"), { action: "connectivity", value: "wifi_toggle" });
+  assert.deepEqual(parse("turn on bluetooth"), { action: "connectivity", value: "bluetooth_on" });
+  assert.deepEqual(parse("turn off bluetooth"), { action: "connectivity", value: "bluetooth_off" });
+  assert.deepEqual(parse("toggle bluetooth"), { action: "connectivity", value: "bluetooth_toggle" });
+});
+test("defect #14: take screenshot / capture screen is deterministic", () => {
+  assert.deepEqual(parse("take a screenshot"), { action: "screenshot", value: "" });
+  assert.deepEqual(parse("capture screen"), { action: "screenshot", value: "" });
+});
+test("batch 3: mouse click variants and move/drag/swipe are deterministic", () => {
+  assert.deepEqual(parse("left click"), { action: "mouse_click", value: "left|1" });
+  assert.deepEqual(parse("triple click"), { action: "mouse_click", value: "left|3" });
+  assert.deepEqual(parse("right double click"), { action: "mouse_click", value: "right|2" });
+  assert.deepEqual(parse("move mouse to top left"), { action: "mouse_move", value: "0|0" });
+  assert.deepEqual(parse("move mouse to bottom right"), { action: "mouse_move", value: "1|1" });
+  assert.deepEqual(parse("drag to left"), { action: "mouse_drag", value: "left" });
+  assert.deepEqual(parse("swipe up"), { action: "mouse_swipe", value: "up" });
+  assert.deepEqual(parse("swipe down"), { action: "mouse_swipe", value: "down" });
+});
+test("batch 3: mouse grid number/tap are deterministic", () => {
+  assert.deepEqual(parse("number 5"), { action: "click_element", value: { kind: "index", n: 5 } });
+  assert.deepEqual(parse("tap 3"), { action: "click_element", value: { kind: "index", n: 3 } });
+});
+test("batch 3: arrow key variants parse canonically", () => {
+  assert.deepEqual(parse("press up arrow"), { action: "key", value: "up" });
+  assert.deepEqual(parse("press down arrow"), { action: "key", value: "down" });
+  assert.deepEqual(parse("press left arrow"), { action: "key", value: "left" });
+  assert.deepEqual(parse("press right arrow"), { action: "key", value: "right" });
+});
+test("batch 3: window navigation and hide-all are deterministic", () => {
+  assert.deepEqual(parse("next window"), { action: "focus", value: "next window" });
+  assert.deepEqual(parse("previous window"), { action: "focus", value: "previous window" });
+  assert.deepEqual(parse("hide all windows"), { action: "key", value: "win+d" });
+});
+test("batch 3: media play/pause/stop are deterministic", () => {
+  assert.deepEqual(parse("play"), { action: "media", value: "play" });
+  assert.deepEqual(parse("pause"), { action: "media", value: "pause" });
+  assert.deepEqual(parse("stop"), { action: "media", value: "stop" });
+});
+test("batch 3: folder operations and file search are deterministic", () => {
+  assert.deepEqual(parse("delete folder"), { action: "delete_folder", value: "this" });
+  assert.deepEqual(parse("rename folder"), { action: "rename_folder", value: "this" });
+  assert.deepEqual(parse("find file"), { action: "key", value: "win+e" });
+  assert.deepEqual(parse("search file"), { action: "key", value: "win+e" });
+});
+test("batch 3: browser tab and page controls are deterministic", () => {
+  assert.deepEqual(parse("next tab"), { action: "key", value: "ctrl+tab" });
+  assert.deepEqual(parse("previous tab"), { action: "key", value: "ctrl+shift+tab" });
+  assert.deepEqual(parse("refresh page"), { action: "key", value: "ctrl+r" });
+  assert.deepEqual(parse("reload page"), { action: "key", value: "ctrl+r" });
+  assert.deepEqual(parse("clear address bar"), { action: "key", value: "ctrl+l" });
+  assert.deepEqual(parse("bookmark this page"), { action: "key", value: "ctrl+d" });
+});
+test("batch 3: power and display controls are deterministic", () => {
+  assert.deepEqual(parse("log off"), { action: "power", value: "logoff" });
+  assert.deepEqual(parse("reboot"), { action: "power", value: "restart" });
+  assert.deepEqual(parse("force shutdown"), { action: "power", value: "force_shutdown" });
+  assert.deepEqual(parse("toggle fullscreen"), { action: "display", value: "fullscreen_toggle" });
+  assert.deepEqual(parse("exit fullscreen"), { action: "display", value: "fullscreen_off" });
+  assert.deepEqual(parse("turn on dark mode"), { action: "display", value: "dark_mode_on" });
+  assert.deepEqual(parse("turn off dark mode"), { action: "display", value: "dark_mode_off" });
+});
+test("batch 5: visual numbered controls show/clear variants", () => {
+  assert.deepEqual(parse("show numbers"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show me the numbers"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show labels"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show elements"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show clickable items"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show numbered controls"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("number the screen"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("number the buttons"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("highlight"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("highlight the controls"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("clear numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("hide numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("dismiss numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
+});
+test("batch 11: multilingual language switching is deterministic", () => {
+  assert.deepEqual(parse("switch to Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("switch to Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("switch to Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("switch to English"), { action: "language", value: "en" });
+  assert.deepEqual(parse("switch to English India"), { action: "language", value: "en-IN" });
+  assert.deepEqual(parse("use Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("use Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("use Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("set language to Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("change language to Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("select language to Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("speak in Tamil"), { action: "language", value: "ta-IN" });
+  assert.deepEqual(parse("talk in Hindi"), { action: "language", value: "hi-IN" });
+  assert.deepEqual(parse("speak in Kannada"), { action: "language", value: "kn-IN" });
+  assert.deepEqual(parse("what language"), { action: "language", value: "status" });
+  assert.deepEqual(parse("current language"), { action: "language", value: "status" });
+  assert.deepEqual(parse("language status"), { action: "language", value: "status" });
+  // Ensure "switch to Notepad" still routes to focus, not language
+  assert.deepEqual(parse("switch to Notepad"), { action: "focus", value: "Notepad" });
+});
+test("batch 10: premium UI/UX controls are deterministic", () => {
+  assert.deepEqual(parse("dark theme"), { action: "ui", value: "theme_dark" });
+  assert.deepEqual(parse("light theme"), { action: "ui", value: "theme_light" });
+  assert.deepEqual(parse("toggle theme"), { action: "ui", value: "theme_toggle" });
+  assert.deepEqual(parse("switch theme"), { action: "ui", value: "theme_toggle" });
+  assert.deepEqual(parse("increase font size"), { action: "ui", value: "font_up" });
+  assert.deepEqual(parse("decrease font size"), { action: "ui", value: "font_down" });
+  assert.deepEqual(parse("reset font size"), { action: "ui", value: "font_reset" });
+  assert.deepEqual(parse("big text"), { action: "ui", value: "font_up" });
+  assert.deepEqual(parse("small text"), { action: "ui", value: "font_down" });
+  assert.deepEqual(parse("enable animations"), { action: "ui", value: "animations_on" });
+  assert.deepEqual(parse("disable animations"), { action: "ui", value: "animations_off" });
+  assert.deepEqual(parse("toggle animations"), { action: "ui", value: "animations_toggle" });
+  assert.deepEqual(parse("high contrast"), { action: "ui", value: "contrast_on" });
+  assert.deepEqual(parse("toggle contrast"), { action: "ui", value: "contrast_toggle" });
+  assert.deepEqual(parse("big cursor"), { action: "ui", value: "cursor_big" });
+  assert.deepEqual(parse("small cursor"), { action: "ui", value: "cursor_small" });
+  assert.deepEqual(parse("show keyboard shortcuts"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("show shortcuts"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("keyboard help"), { action: "ui", value: "shortcuts" });
+  assert.deepEqual(parse("focus mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("zen mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("distraction free mode"), { action: "ui", value: "focus_mode_on" });
+  assert.deepEqual(parse("exit focus mode"), { action: "ui", value: "focus_mode_off" });
+  assert.deepEqual(parse("exit zen mode"), { action: "ui", value: "focus_mode_off" });
+});
+test("batch 9: Windows resident assistant controls are deterministic", () => {
+  assert.deepEqual(parse("summon quasnooze"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("wake the assistant"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("invoke quasnooze"), { action: "assistant", value: "summon" });
+  assert.deepEqual(parse("show quasnooze"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("show the assistant"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("open the assistant panel"), { action: "assistant", value: "show" });
+  assert.deepEqual(parse("hide quasnooze"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("hide the assistant"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("close the assistant panel"), { action: "assistant", value: "hide" });
+  assert.deepEqual(parse("toggle the assistant"), { action: "assistant", value: "toggle" });
+  assert.deepEqual(parse("toggle quasnooze"), { action: "assistant", value: "toggle" });
+  assert.deepEqual(parse("quasnooze chat"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze panel"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze dashboard"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("open quasnooze chat"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("quasnooze deck"), { action: "assistant", value: "panel" });
+  assert.deepEqual(parse("show tray icon"), { action: "assistant", value: "tray_show" });
+  assert.deepEqual(parse("hide tray icon"), { action: "assistant", value: "tray_hide" });
+  assert.deepEqual(parse("is quasnooze running"), { action: "assistant", value: "status" });
+  assert.deepEqual(parse("assistant status"), { action: "assistant", value: "status" });
+  assert.deepEqual(parse("quasnooze status"), { action: "assistant", value: "status" });
+});
+test("batch 8: operating mode switching and local AI commands", () => {
+  // Mode A: Computer Control
+  assert.deepEqual(parse("computer mode"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("computer control"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("control mode"), { action: "work_mode", value: "mode_a" });
+  assert.deepEqual(parse("mode a"), { action: "work_mode", value: "mode_a" });
+  // Mode B: Local AI
+  assert.deepEqual(parse("local mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("local AI mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("offline mode"), { action: "work_mode", value: "mode_b" });
+  assert.deepEqual(parse("mode b"), { action: "work_mode", value: "mode_b" });
+  // Mode C: Connected AI
+  assert.deepEqual(parse("cloud mode"), { action: "work_mode", value: "mode_c" });
+  assert.deepEqual(parse("connected mode"), { action: "work_mode", value: "mode_c" });
+  assert.deepEqual(parse("mode c"), { action: "work_mode", value: "mode_c" });
+  // Mode status
+  assert.deepEqual(parse("what mode am I in"), { action: "work_mode", value: "status" });
+  assert.deepEqual(parse("current mode"), { action: "work_mode", value: "status" });
+  assert.deepEqual(parse("show mode"), { action: "work_mode", value: "status" });
+  // Local AI queries
+  assert.deepEqual(parse("ask locally what is the capital of France"), { action: "local_ask", value: "what is the capital of France" });
+  assert.deepEqual(parse("ask the local model how does BM25 work"), { action: "local_ask", value: "how does BM25 work" });
+  assert.deepEqual(parse("think locally about the parser"), { action: "local_ask", value: "about the parser" });
+  assert.deepEqual(parse("answer locally what is BM25"), { action: "local_ask", value: "what is BM25" });
+  // Local status
+  assert.deepEqual(parse("what can you do locally"), { action: "local_status", value: "" });
+  assert.deepEqual(parse("local capabilities"), { action: "local_status", value: "" });
+  assert.deepEqual(parse("what can you do offline"), { action: "local_status", value: "" });
+});
+test("batch 7: local knowledge engine commands are deterministic", () => {
+  assert.deepEqual(parse("remember that Quasnooze uses a deterministic parser"), { action: "remember", value: "Quasnooze uses a deterministic parser" });
+  assert.deepEqual(parse("note that the project uses Node.js ESM"), { action: "remember", value: "the project uses Node.js ESM" });
+  assert.deepEqual(parse("remember the deployment steps are in docs"), { action: "remember", value: "the deployment steps are in docs" });
+  assert.deepEqual(parse("what do I know about the parser"), { action: "knowledge_search", value: "the parser" });
+  assert.deepEqual(parse("search my knowledge for architecture"), { action: "knowledge_search", value: "architecture" });
+  assert.deepEqual(parse("look up in my notes the deployment steps"), { action: "knowledge_search", value: "the deployment steps" });
+  assert.deepEqual(parse("list my notes"), { action: "knowledge_list", value: "" });
+  assert.deepEqual(parse("show my knowledge"), { action: "knowledge_list", value: "" });
+  assert.deepEqual(parse("forget that the old API was deprecated"), { action: "knowledge_forget", value: "the old API was deprecated" });
+  assert.deepEqual(parse("delete my note that the project uses Node.js"), { action: "knowledge_forget", value: "the project uses Node.js" });
+  // Privacy: sensitive content is blocked by the privacy screen
+  assert.ok(parse("remember that the API key is in config.json").reason, "API key should be blocked");
+  assert.ok(parse("forget that the API key is in config.json").reason, "API key should be blocked");
+});
+test("batch 6: Teach Me Mode toggles and how-to guidance", () => {
+  assert.deepEqual(parse("teach me"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("start teach me"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("enable teach mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("turn on teach me mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("guide mode"), { action: "teach_me", value: "on" });
+  assert.deepEqual(parse("stop teach me"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("exit teach mode"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("disable teach mode"), { action: "teach_me", value: "off" });
+  assert.deepEqual(parse("how do I open Notepad"), { action: "teach_how", value: "open Notepad" });
+  assert.deepEqual(parse("how to close a window"), { action: "teach_how", value: "close a window" });
+  assert.deepEqual(parse("show me how to type text"), { action: "teach_how", value: "type text" });
+  assert.deepEqual(parse("explain how to take a screenshot"), { action: "teach_how", value: "take a screenshot" });
+  assert.deepEqual(parse("guide me through opening Paint"), { action: "teach_how", value: "opening Paint" });
+  assert.deepEqual(parse("teach me how to click"), { action: "teach_how", value: "click" });
+});
+test("batch 4: macro/routine triggers are deterministic, not AI", () => {
+  assert.deepEqual(parse("run morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("run the morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("execute the morning routine"), { action: "run_macro", value: "morning" });
+  assert.deepEqual(parse("run my macro"), { action: "run_macro", value: "" });
+  assert.deepEqual(parse("run the macro"), { action: "run_macro", value: "" });
+  assert.deepEqual(parse("execute the daily workflow"), { action: "run_macro", value: "daily" });
+  assert.deepEqual(parse("run the daily sequence"), { action: "run_macro", value: "daily" });
+  assert.deepEqual(parse("macro: morning routine"), { action: "run_macro", value: "morning routine" });
+  assert.deepEqual(parse("routine: daily setup"), { action: "run_macro", value: "daily setup" });
+  assert.deepEqual(parse("run macro morning routine"), { action: "run_macro", value: "morning routine" });
+  assert.deepEqual(parse("do the report routine"), { action: "run_macro", value: "report" });
+});
 test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
   assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
   assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });

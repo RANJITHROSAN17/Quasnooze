@@ -201,6 +201,12 @@ export const config = Object.freeze({
     ? String(env.QUASNOOZE_SKILLS_MODE).trim().toLowerCase()
     : "off",
   mcpTrusted: env.PINCH_MCP_TRUSTED || "",
+  // Task-scoped MCP view (issue #156): owner-approved allowlist such as
+  // "files=read_file;docs=*". Empty = legacy mode (every started server's
+  // tools offered, trusted servers skip approval). Non-empty = scoped mode:
+  // only listed server/tools are offered and every call needs approval from
+  // the originating session, including from trusted servers.
+  mcpScopeSpec: env.QUASNOOZE_MCP_SCOPE || env.PINCH_MCP_SCOPE || "",
   numCtx: Number(env.PINCH_NUM_CTX || 8192),
   numPredict: Number(env.PINCH_NUM_PREDICT || 2048),
   // Daily spend cap in USD, enforced by src/control/gateway.js against the

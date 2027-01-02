@@ -33,6 +33,12 @@ export const LOCALE_PACKS = Object.freeze({
     negations: ["வேண்டாம்", "செய்யாதே", "நிறுத்து", "ரத்து", "விடவும்", "don't", "do not", "cancel"],
     units: Object.freeze({ ஆயிரம்: 1_000, லட்சம்: 100_000, இலட்சம்: 100_000, கோடி: 10_000_000 }),
   }),
+  "kn-IN": Object.freeze({
+    code: "kn-IN",
+    label: "ಕನ್ನಡ (Kannada)",
+    negations: ["ಬೇಡ", "ಮಾಡದಿರಿ", "ನಿಲ್ಲಿಸಿ", "ರದ್ದು", "ಬಿಡಿ", "don't", "do not", "cancel"],
+    units: Object.freeze({ ಆಯಿತು: 1_000, ಹತ್ತು: 10, ಐದು: 5, ನೂರು: 100, ಸಾವಿರ: 1_000, ಲಕ್ಷ: 100_000, ಕೋಟಿ: 10_000_000 }),
+  }),
 });
 
 export const SUPPORTED_LOCALES = Object.freeze(Object.keys(LOCALE_PACKS));

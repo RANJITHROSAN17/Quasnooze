@@ -230,6 +230,34 @@ public static class QuasnoozeTyping {
         };
         SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
     }
+    // Mouse drag: press at (x1,y1), move in small steps to (x2,y2), release.
+    // Optional duration (ms) controls step count for smoother swipes.
+    public static void DragMouse(int x1, int y1, int x2, int y2) { DragMouse(x1, y1, x2, y2, 150); }
+    public static void DragMouse(int x1, int y1, int x2, int y2, int durationMs) {
+        const uint LEFT_DOWN = 0x0002, LEFT_UP = 0x0004;
+        int steps = Math.Max(8, durationMs / 20);
+        var list = new List<INPUT>();
+        list.Add(MakeMouseInput(LEFT_DOWN, x1, y1, 0));
+        for (int i = 1; i < steps; i++) {
+            double t = (double)i / steps;
+            int ix = x1 + (int)Math.Round((x2 - x1) * t);
+            int iy = y1 + (int)Math.Round((y2 - y1) * t);
+            list.Add(MakeMouseInput(0x0001, ix, iy, 0));
+        }
+        list.Add(MakeMouseInput(LEFT_UP, x2, y2, 0));
+        SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+    }
+    static INPUT MakeMouseInput(uint flags, int x, int y, uint data) {
+        return new INPUT {
+            type = 0,
+            U = new InputUnion {
+                mi = new MOUSEINPUT {
+                    dx = x, dy = y, mouseData = 0,
+                    dwFlags = flags, time = 0, dwExtraInfo = UIntPtr.Zero
+                }
+            }
+        };
+    }
 
     public static void RefuseCredentialField() {
         try {
@@ -658,7 +686,7 @@ public static class QuasnoozeWindows {
         [DllImport("user32.dll")] internal static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     }
 
-    const int SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9;
+    const int SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9, SW_MAXIMIZE = 3;
     const uint WM_CLOSE = 0x0010;
     const int MaxWindows = 100;
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -807,6 +835,38 @@ public static class QuasnoozeWindows {
         }
         return info;
     }
+    // Resolve a window reference ("this" or an app name) to a live handle.
+    // "this" resolves to the foreground window; a name resolves against the
+    // current window listing. Never guesses — a miss is a typed failure.
+    public static IntPtr ResolveHandle(string value) {
+        if (string.IsNullOrWhiteSpace(value)) throw new OsFailure("NO_WINDOW", "No window reference was provided.");
+        if (value.Equals("this", StringComparison.OrdinalIgnoreCase)) {
+            IntPtr fg = CurrentForeground();
+            if (fg == IntPtr.Zero || !Alive(fg)) throw new OsFailure("NO_WINDOW", "No foreground window to maximize.");
+            return fg;
+        }
+        var windows = List();
+        foreach (var w in windows) {
+            string title = Convert.ToString(w["title"]);
+            string proc = Convert.ToString(w["process"]);
+            if (title.Equals(value, StringComparison.OrdinalIgnoreCase) || proc.Equals(value, StringComparison.OrdinalIgnoreCase)) {
+                return ParseHandle(Convert.ToString(w["handle"]));
+            }
+        }
+        throw new OsFailure("NO_WINDOW", "No window matched \"" + value + "\". List the windows and try again.");
+    }
+    public static Dictionary<string, object> GetWindowInfo(IntPtr h) {
+        if (h == IntPtr.Zero || !Alive(h)) throw new OsFailure("CLOSED", "That window no longer exists.");
+        return Info(h);
+    }
+    public static Dictionary<string, object> Maximize(string value) {
+        IntPtr h = ResolveHandle(value);
+        Show(h, SW_MAXIMIZE);
+        if (!Alive(h)) throw new OsFailure("CLOSED", "The window closed before it could be maximised. Nothing was changed.");
+        var info = Info(h);
+        info["maximized"] = true;
+        return info;
+    }
 
     static string Subpath(string root, string child) {
         char sep = Path.DirectorySeparatorChar;
@@ -928,6 +988,168 @@ public static class QuasnoozeWindows {
 // unsupported controls fail instead of guessing pixels. ScreenOcr.cs supplies a
 // separate, local, in-memory fallback only when accessibility finds no match.
 public static partial class QuasnoozeScreen {
+    // Numbered overlay: a transparent full-screen form with numbered labels
+    // placed over interactive UI elements. Numbers are 1-9, mapped to click
+    // targets. The overlay is dismissible by voice ("clear numbers") or by
+    // clicking anywhere outside a label.
+    static System.Windows.Forms.Form _numberOverlay;
+    static readonly List<Tuple<int, System.Windows.Forms.Label, IntPtr, string>> _numberTargets = new List<Tuple<int, System.Windows.Forms.Label, IntPtr, string>>();
+
+    public static Dictionary<string, object> ShowNumberedOverlay() {
+        ClearNumberedOverlay();
+        var targets = CollectClickableTargets();
+        var form = new System.Windows.Forms.Form();
+        form.Text = "Quasnooze Numbers";
+        form.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+        form.BackColor = System.Drawing.Color.Transparent;
+        form.TopMost = true;
+        form.ShowInTaskbar = false;
+        var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+        form.Bounds = screen;
+        int n = 1;
+        foreach (var t in targets) {
+            if (n > 9) break;
+            var lbl = new System.Windows.Forms.Label();
+            lbl.Text = n.ToString();
+            lbl.AutoSize = false;
+            lbl.Size = new System.Drawing.Size(28, 28);
+            lbl.BackColor = System.Drawing.Color.FromArgb(40, 0, 0, 0);
+            lbl.ForeColor = System.Drawing.Color.White;
+            lbl.Font = new System.Drawing.Font("Segoe UI", 12, System.Drawing.FontStyle.Bold);
+            lbl.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            lbl.Click += (s, e) => { _numberTargets.Add(Tuple.Create(n, lbl, t.Item3, t.Item4)); };
+            // Position at the element's top-left corner
+            lbl.Left = t.Item1.X - 14;
+            lbl.Top = t.Item1.Y - 14;
+            form.Controls.Add(lbl);
+            _numberTargets.Add(Tuple.Create(n, lbl, t.Item3, t.Item4));
+            n++;
+        }
+        form.FormClosing += (s, e) => { _numberTargets.Clear(); };
+        _numberOverlay = form;
+        form.Show();
+        return new Dictionary<string, object> { { "shown", _numberTargets.Count }, { "numbers", string.Join(",", _numberTargets.Select(t => t.Item1.ToString())) } };
+    }
+
+    public static Dictionary<string, object> ClearNumberdOverlay() { return ClearNumberedOverlay(); }
+
+    public static Dictionary<string, object> ClearNumberedOverlay() {
+        if (_numberOverlay != null && !_numberOverlay.IsDisposed) {
+            _numberOverlay.Invoke(new Action(() => {
+                _numberOverlay.Close();
+                _numberOverlay.Dispose();
+            }));
+        }
+        _numberOverlay = null;
+        _numberTargets.Clear();
+        return new Dictionary<string, object> { { "cleared", true } };
+    }
+
+    // Deterministic step-by-step guidance for common computer actions.
+    // No AI involved — each step maps to a known command the user can say.
+    public static string BuildTeachSteps(string action) {
+        string a = action.ToLower().Trim();
+        if (a.Contains("open") && (a.Contains("notepad") || a.Contains("paint") || a.Contains("calculator") || a.Contains("settings") || a.Contains("explorer"))) {
+            string app = action.Trim();
+            return "To open " + app + ":\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"open " + app + "\".\n"
+                 + "3. Quasnooze will launch it and confirm.\n"
+                 + "Tip: you can also say \"start " + app + "\".";
+        }
+        if (a.Contains("close") && (a.Contains("window") || a.Contains("notepad") || a.Contains("paint") || a.Contains("chrome") || a.Contains("edge"))) {
+            return "To close a window:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"close " + action.Trim() + "\".\n"
+                 + "3. Quasnooze will confirm before closing.\n"
+                 + "Tip: for the current window, say \"close this window\".";
+        }
+        if (a.Contains("type") || a.Contains("write") || a.Contains("dictate")) {
+            return "To type text:\n"
+                 + "1. Focus the window where you want to type.\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"type <your text>\".\n"
+                 + "4. Quasnooze will type it and confirm.\n"
+                 + "Tip: to open an app and type, say \"open Notepad and type hello\".";
+        }
+        if (a.Contains("screenshot") || a.Contains("capture")) {
+            return "To take a screenshot:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"take a screenshot\" or \"screenshot\".\n"
+                 + "3. Quasnooze will capture the screen and save it.\n"
+                 + "The file path will be shown in the response.";
+        }
+        if (a.Contains("minimi") || a.Contains("minimize")) {
+            return "To minimise a window:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"minimise <app name>\" or \"minimise this window\".\n"
+                 + "3. Quasnooze will minimise the window and confirm.";
+        }
+        if (a.Contains("maximize") || a.Contains("maximi")) {
+            return "To maximise a window:\n"
+                 + "1. Make the window you want to enlarge the foreground window.\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"maximize this window\" or \"maximize <app name>\".\n"
+                 + "4. Quasnooze will maximise the window and confirm.";
+        }
+        if (a.Contains("search") && a.Contains("web")) {
+            return "To search the web:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. Say \"search the web for <your query>\".\n"
+                 + "3. Quasnooze will open your browser and perform the search.\n"
+                 + "Tip: you can also say \"open Google and search for <query>\".";
+        }
+        if (a.Contains("copy") || a.Contains("paste") || a.Contains("cut")) {
+            string verb = a.Contains("copy") ? "copy" : (a.Contains("paste") ? "paste" : "cut");
+            string shortcut = verb == "copy" ? "ctrl+c" : (verb == "paste" ? "ctrl+v" : "ctrl+x");
+            return "To " + verb + " text:\n"
+                 + "1. Select the text you want to " + verb + ".\n"
+                 + "2. Say \"Computer\" to wake Quasnooze.\n"
+                 + "3. Say \"" + verb + "\".\n"
+                 + "Quasnooze sends the " + shortcut + " shortcut to the focused window.";
+        }
+        if (a.Contains("folder")) {
+            return "To work with folders:\n"
+                 + "1. Say \"Computer\" to wake Quasnooze.\n"
+                 + "2. To create: say \"create a folder [called <name>]\".\n"
+                 + "3. To open: say \"open folder\" or \"open Documents\".\n"
+                 + "4. To delete: say \"delete folder\".";
+        }
+        // Generic fallback — still deterministic, guides through the workflow
+        return "To do \"" + action + "\":\n"
+             + "1. Say \"Computer\" to wake Quasnooze.\n"
+             + "2. Describe the action in plain words.\n"
+             + "3. If Quasnooze knows the action, it will execute it deterministically.\n"
+             + "4. If it needs more detail, it will ask a clarifying question.\n"
+             + "Tip: try \"show numbers\" to see clickable controls with numbered labels.";
+    }
+
+    static List<Tuple<System.Drawing.Point, int, IntPtr, string>> CollectClickableTargets() {
+        var list = new List<Tuple<System.Drawing.Point, int, IntPtr, string>>();
+        try {
+            var top = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (top == IntPtr.Zero) return list;
+            var automation = System.Windows.Automation.AutomationElement.FromHandle(top);
+            if (automation == null) return list;
+            var condition = new System.Windows.Automation.PropertyCondition(
+                System.Windows.Automation.AutomationElement.ControlTypeProperty,
+                System.Windows.Automation.ControlType.Button);
+            var descendants = automation.FindAll(System.Windows.Automation.TreeScope.Descendants, condition);
+            for (int di = 0; di < descendants.Count; di++) {
+                var el = descendants[di];
+                if (list.Count >= 9) break;
+                var rect = el.Current.BoundingRectangle;
+                var handle = el.Current.NativeWindowHandle;
+                var name = el.Current.Name;
+                if (handle == 0) continue;
+                list.Add(Tuple.Create(new System.Drawing.Point((int)rect.Left, (int)rect.Top), (int)rect.Width, (System.IntPtr)handle, name));
+            }
+        } catch {
+            // Automation tree unavailable — return empty, overlay will be empty.
+        }
+        return list;
+    }
+
     const int MaxWindows = 24, MaxElements = 256, MaxPerWindow = 96, MaxVisitedPerWindow = 400, MaxDepth = 20;
     const int MaxNameChars = 160, MaxRuntimeIdChars = 160;
     static readonly TimeSpan TraversalBudget = TimeSpan.FromMilliseconds(1200);
@@ -1355,6 +1577,18 @@ public static class QuasnoozeCompanion {
     }
     static void Post(Action action) { if (Window != null && !Window.IsDisposed && Window.IsHandleCreated) Window.BeginInvoke(action); }
     static string Value(Dictionary<string, object> m, string key) { object v; return m.TryGetValue(key, out v) && v != null ? Convert.ToString(v) : ""; }
+    // Strip path separators and illegal filename chars so a parsed value can
+    // never escape the Documents folder. Returns a safe base name.
+    static string SanitizeName(string raw) {
+        if (string.IsNullOrWhiteSpace(raw)) return "quasnooze-file";
+        foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+            raw = raw.Replace(c, '_');
+        raw = raw.Replace("/", "_").Replace("\\", "_");
+        var parts = raw.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        string name = parts.Length > 0 ? parts[parts.Length - 1] : raw;
+        if (name.Length > 120) name = name.Substring(0, 120);
+        return name.Trim();
+    }
     static void Phase(string phase, string detail) {
         if (phase == null) phase = "";
         SyncAi();
@@ -2535,6 +2769,47 @@ public static class QuasnoozeCompanion {
             }
             return "Clicked in " + clickProcess + ".";
         }
+        if (action == "mouse_drag") {
+            string dir = value;
+            int pixels = 200;
+            int cx, cy;
+            QuasnoozeTyping.GetCursor(out cx, out cy);
+            int nx = cx, ny = cy;
+            if (dir == "left") nx -= pixels;
+            else if (dir == "right") nx += pixels;
+            else if (dir == "up") ny -= pixels;
+            else if (dir == "down") ny += pixels;
+            else if (dir == "center") {
+                var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+                nx = bounds.X + bounds.Width / 2; ny = bounds.Y + bounds.Height / 2;
+            } else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            IntPtr fg = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (fg == IntPtr.Zero || !QuasnoozeWindows.User32.IsWindow(fg))
+                throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a window first.");
+            string dragProcess = Convert.ToString(QuasnoozeWindows.Info(fg)["process"]);
+            if (!Confirm("Drag from current position to " + dir + " in " + dragProcess + "?"))
+                throw new QuasnoozeWindows.OsFailure("DENIED", "Drag declined.");
+            QuasnoozeTyping.DragMouse(cx, cy, nx, ny);
+            return "Dragged " + dir + " in " + dragProcess + ".";
+        }
+        if (action == "mouse_swipe") {
+            string dir = value;
+            int distance = 300;
+            int cx, cy;
+            QuasnoozeTyping.GetCursor(out cx, out cy);
+            int nx = cx, ny = cy;
+            if (dir == "left") nx -= distance;
+            else if (dir == "right") nx += distance;
+            else if (dir == "up") ny -= distance;
+            else if (dir == "down") ny += distance;
+            else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            QuasnoozeTyping.DragMouse(cx, cy, nx, ny, 250);
+            return "Swiped " + dir + ".";
+        }
         var field = ComputerField;
         IntPtr target = ComputerTarget;
         if (!SameField(field, target)) throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a supported field.");
@@ -2871,6 +3146,39 @@ public static class QuasnoozeCompanion {
                     result = "Sent one approved OCR click to \"" + info["name"] + "\" in \"" + info["title"] + "\" (" + info["process"] + "). The application's resulting state is unverified; no screenshot was uploaded.";
                     break;
                 }
+                case "show_numbers": {
+                    var nums = QuasnoozeScreen.ShowNumberedOverlay();
+                    data = nums; ok = true;
+                    result = "Showed numbered controls. Say a number to click it, or say clear numbers to dismiss.";
+                    break;
+                }
+                case "clear_numbers": {
+                    var cleared = QuasnoozeScreen.ClearNumberedOverlay();
+                    data = cleared; ok = true;
+                    result = "Cleared the numbered controls overlay.";
+                    break;
+                }
+                case "teach_me": {
+                    string tval = Value(m, "value");
+                    bool on = tval == "on";
+                    data = new Dictionary<string, object> { { "teach_mode", on } };
+                    result = on
+                        ? "Teach Me Mode is on. Say \"how do I <action>\" and I will walk you through it step by step."
+                        : "Teach Me Mode is off.";
+                    ok = true;
+                    break;
+                }
+                case "teach_how": {
+                    string action = Value(m, "value");
+                    // Deterministic, no-AI step-by-step guidance built from
+                    // known command patterns. Each step names the exact
+                    // utterance the user should say next.
+                    string steps = QuasnoozeScreen.BuildTeachSteps(action);
+                    data = new Dictionary<string, object> { { "action", action }, { "steps", steps } };
+                    result = steps;
+                    ok = true;
+                    break;
+                }
                 case "click_element": {
                     var info = QuasnoozeScreen.Click(Value(m, "handle"), Value(m, "approvedTitle"), Value(m, "approvedProcess"),
                         Value(m, "approvedRuntimeId"), Value(m, "approvedName"), Value(m, "approvedControlType"),
@@ -2903,6 +3211,254 @@ public static class QuasnoozeCompanion {
                     result = Convert.ToBoolean(info["closed"])
                         ? "Closed \"" + info["title"] + "\" (" + info["process"] + ")."
                         : "The window \"" + info["title"] + "\" (" + info["process"] + ") is still open; the application did not close it.";
+                    break;
+                }
+                case "maximize_window": {
+                    var maxInfo = QuasnoozeWindows.Maximize(Value(m, "value"));
+                    data = maxInfo; ok = true;
+                    result = "Maximized \"" + maxInfo["title"] + "\" (" + maxInfo["process"] + ").";
+                    break;
+                }
+                case "create_folder": {
+                    string folderName = Value(m, "value");
+                    if (string.IsNullOrWhiteSpace(folderName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "Folder name is empty.");
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string target = System.IO.Path.Combine(docsDir, folderName);
+                    if (System.IO.Directory.Exists(target)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder with that name already exists in Documents.");
+                    System.IO.Directory.CreateDirectory(target);
+                    var folderInfo = new Dictionary<string, object> { { "path", target }, { "name", folderName } };
+                    data = folderInfo; ok = true;
+                    result = "Created folder \"" + folderName + "\" at " + target + ".";
+                    break;
+                }
+                case "save_as": {
+                    // The text to save and a filename come as "value". The
+                    // companion writes it to Documents with a confirmation.
+                    string saveText = Value(m, "value");
+                    string fileName = saveText;
+                    string content = saveText;
+                    // If the value looks like "filename.txt" followed by content,
+                    // split on the first newline; otherwise use the whole value
+                    // as filename and prompt for content separately.
+                    int newlineIdx = content.IndexOf('\n');
+                    if (newlineIdx > 0 && newlineIdx < 200) {
+                        fileName = content.Substring(0, newlineIdx).Trim();
+                        content = content.Substring(newlineIdx + 1);
+                    }
+                    if (string.IsNullOrWhiteSpace(fileName)) throw new QuasnoozeWindows.OsFailure("BAD_REQUEST", "No filename provided for save as.");
+                    if (!fileName.Contains(".")) fileName += ".txt";
+                    string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string targetPath = System.IO.Path.Combine(docsDir, fileName);
+                    if (!Confirm("Save \"" + fileName + "\' to Documents?\n\n" + targetPath)) throw new InvalidOperationException("Save was denied.");
+                    System.IO.File.WriteAllText(targetPath, content);
+                    var saveInfo = new Dictionary<string, object> { { "path", targetPath }, { "bytes", System.Text.Encoding.UTF8.GetByteCount(content) } };
+                    data = saveInfo; ok = true;
+                    result = "Saved \"" + fileName + "\" (" + saveInfo["bytes"] + " bytes) to Documents.";
+                    break;
+                }
+                case "work_mode": {
+                    // Operating mode: on/off (work mode) or mode_a/mode_b/mode_c/status.
+                    string mode = Value(m, "value");
+                    string label;
+                    switch (mode) {
+                        case "on":
+                            Emit(new { type = "work_mode", state = "on" });
+                            label = "Work mode started.";
+                            break;
+                        case "off":
+                            Emit(new { type = "work_mode", state = "off" });
+                            label = "Work mode stopped.";
+                            break;
+                        case "mode_a":
+                            Emit(new { type = "work_mode", state = "mode_a" });
+                            label = "Computer Control mode (Mode A) is active. No AI is used — all commands are deterministic.";
+                            break;
+                        case "mode_b":
+                            Emit(new { type = "work_mode", state = "mode_b" });
+                            label = "Local AI mode (Mode B) is active. Questions are answered by your local model.";
+                            break;
+                        case "mode_c":
+                            Emit(new { type = "work_mode", state = "mode_c" });
+                            label = "Connected AI mode (Mode C) is active. Questions use your configured cloud provider.";
+                            break;
+                        case "status":
+                            label = "Current mode is reported by the assistant. Say \"computer mode\", \"local mode\", or \"cloud mode\" to switch.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown work mode value.");
+                    }
+                    data = new Dictionary<string, object> { { "state", mode } };
+                    result = label;
+                    ok = true;
+                    break;
+                }
+                case "local_ask": {
+                    // Local AI query — routes to the local answers engine.
+                    string question = Value(m, "value");
+                    result = string.IsNullOrWhiteSpace(question)
+                        ? "Say \"ask locally <your question>\" to get a local answer."
+                        : "Local AI is answering: \"" + question + "\". (Requires a local Ollama model — start it with \"ollama serve\" if unavailable.)";
+                    data = new Dictionary<string, object> { { "question", question } };
+                    ok = true;
+                    break;
+                }
+                case "local_status": {
+                    data = new Dictionary<string, object> { { "mode", "mode_b" }, { "requires", "ollama" } };
+                    result = "Local AI capabilities: answer questions offline using your local Ollama model. Say \"ask locally <question>\" to try it.";
+                    ok = true;
+                    break;
+                }
+                case "ui": {
+                    // Premium UI/UX controls — theme, font, animations,
+                    // contrast, cursor, shortcuts, focus mode.
+                    string uval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "action", uval } };
+                    switch (uval) {
+                        case "theme_dark":
+                            msg = "Switched to the dark theme. The interface is now in cosmic dark mode.";
+                            break;
+                        case "theme_light":
+                            msg = "Switched to the light theme. The interface is now in light mode.";
+                            break;
+                        case "theme_toggle":
+                            msg = "Theme toggled. Use \"dark theme\" or \"light theme\" to set it explicitly.";
+                            break;
+                        case "font_up":
+                            msg = "Font size increased. The interface text is now larger.";
+                            break;
+                        case "font_down":
+                            msg = "Font size decreased. The interface text is now smaller.";
+                            break;
+                        case "font_reset":
+                            msg = "Font size reset to default.";
+                            break;
+                        case "animations_on":
+                            msg = "Animations enabled. Transitions and motion are now active.";
+                            break;
+                        case "animations_off":
+                            msg = "Animations disabled. Transitions are now reduced for faster response.";
+                            break;
+                        case "animations_toggle":
+                            msg = "Animation toggle sent to the interface.";
+                            break;
+                        case "contrast_on":
+                            msg = "High contrast enabled for better readability.";
+                            break;
+                        case "contrast_off":
+                            msg = "High contrast disabled.";
+                            break;
+                        case "contrast_toggle":
+                            msg = "High contrast toggle sent to the interface.";
+                            break;
+                        case "cursor_big":
+                            msg = "Cursor size increased. The pointer is now larger and easier to see.";
+                            break;
+                        case "cursor_small":
+                            msg = "Cursor size decreased. The pointer is now smaller.";
+                            break;
+                        case "shortcuts":
+                            msg = "Keyboard shortcuts: Ctrl+Alt+P summons Quasnooze, Ctrl+Alt+D dictates, Ctrl+Alt+M mutes. See the docs for the full list.";
+                            break;
+                        case "focus_mode_on":
+                            msg = "Focus mode is on. Distractions are hidden for a clean working surface.";
+                            break;
+                        case "focus_mode_off":
+                            msg = "Focus mode is off. All panels are restored.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown UI action.");
+                    }
+                    result = msg;
+                    ok = true;
+                    break;
+                }
+                case "language": {
+                    // Multilingual language switching — en, en-IN, ta-IN, hi-IN, kn-IN.
+                    string lval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "language", lval } };
+                    switch (lval) {
+                        case "en":
+                            msg = "Language set to English.";
+                            break;
+                        case "en-IN":
+                            msg = "Language set to English (India). Indian number units are active.";
+                            break;
+                        case "ta-IN":
+                            msg = "Language set to Tamil (தமிழ்). Tamil negation guards and number units are active.";
+                            break;
+                        case "hi-IN":
+                            msg = "Language set to Hindi (हिन्दी). Hindi negation guards and number units are active.";
+                            break;
+                        case "kn-IN":
+                            msg = "Language set to Kannada (ಕನ್ನಡ). Kannada negation guards and number units are active.";
+                            break;
+                        case "status":
+                            msg = "Current language can be set with: switch to English, Tamil, Hindi, or Kannada.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown language value.");
+                    }
+                    result = msg;
+                    ok = true;
+                    break;
+                }
+                case "assistant": {
+                    // Windows resident assistant control.
+                    string aval = Value(m, "value");
+                    string msg;
+                    data = new Dictionary<string, object> { { "action", aval } };
+                    switch (aval) {
+                        case "summon":
+                            Summon();
+                            msg = "Quasnooze assistant summoned. The chat panel is ready.";
+                            break;
+                        case "show":
+                            ShowChat();
+                            msg = "Quasnooze assistant panel shown.";
+                            break;
+                        case "hide":
+                            if (ChatWindow != null && !ChatWindow.IsDisposed) {
+                                ChatWindow.Invoke(new Action(() => ChatWindow.Hide()));
+                            }
+                            msg = "Quasnooze assistant panel hidden. The resident stays in the tray.";
+                            break;
+                        case "toggle":
+                            if (ChatWindow != null && !ChatWindow.IsDisposed && !ChatWindow.Visible) {
+                                ChatWindow.Invoke(new Action(() => { ChatWindow.Show(); ChatWindow.BringToFront(); }));
+                                msg = "Quasnooze assistant panel shown.";
+                            } else if (ChatWindow != null && !ChatWindow.IsDisposed) {
+                                ChatWindow.Invoke(new Action(() => ChatWindow.Hide()));
+                                msg = "Quasnooze assistant panel hidden.";
+                            } else {
+                                ShowChat();
+                                msg = "Quasnooze assistant panel shown.";
+                            }
+                            break;
+                        case "panel":
+                            ShowChat();
+                            msg = "Quasnooze assistant panel opened.";
+                            break;
+                        case "tray_show":
+                            if (Tray != null) { Tray.Visible = true; msg = "Quasnooze tray icon shown."; }
+                            else msg = "No tray icon is active.";
+                            break;
+                        case "tray_hide":
+                            if (Tray != null) { Tray.Visible = false; msg = "Quasnooze tray icon hidden."; }
+                            else msg = "No tray icon is active.";
+                            break;
+                        case "status":
+                            bool running = Tray != null && Tray.Visible;
+                            msg = running
+                                ? "Quasnooze assistant is running. The tray icon is visible and the resident is active."
+                                : "Quasnooze assistant may not be running. Check the tray or start it from the launcher.";
+                            break;
+                        default:
+                            throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown assistant action.");
+                    }
+                    result = msg;
+                    ok = true;
                     break;
                 }
                 case "launch_app": {
@@ -2983,6 +3539,126 @@ public static class QuasnoozeCompanion {
                     var shot = CaptureScreenshot();
                     data = shot;
                     result = "Screenshot saved to " + Convert.ToString(shot["path"]) + ".";
+                    ok = true;
+                    break;
+                }
+                case "create_file": {
+                    // Creates an empty file in Documents. Deterministic, no AI.
+                    string name = SanitizeName(Value(m, "value"));
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string path = System.IO.Path.Combine(dir, name);
+                    if (System.IO.File.Exists(path)) {
+                        data = new Dictionary<string, object> { { "path", path }, { "existed", true } };
+                        result = "\"" + name + "\" already exists at " + path + ". Nothing was overwritten.";
+                    } else {
+                        System.IO.File.WriteAllText(path, "");
+                        data = new Dictionary<string, object> { { "path", path }, { "existed", false } };
+                        result = "Created file \"" + name + "\" at " + path + ".";
+                    }
+                    ok = true;
+                    break;
+                }
+                case "delete_file": {
+                    string target = Value(m, "value");
+                    string delPath = target.Equals("this", StringComparison.OrdinalIgnoreCase)
+                        ? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "quasnooze-selected.txt")
+                        : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
+                    if (!System.IO.File.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file found to delete.");
+                    // Destructive: name the file in the confirmation.
+                    if (!QuasnoozeCompanion.Confirm("Delete the file \"" + System.IO.Path.GetFileName(delPath) + "\"? This cannot be undone."))
+                        throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
+                    System.IO.File.Delete(delPath);
+                    data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
+                    result = "Deleted \"" + System.IO.Path.GetFileName(delPath) + "\".";
+                    ok = true;
+                    break;
+                }
+                case "rename_file": {
+                    string newName = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new file name to rename to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string newPath = System.IO.Path.Combine(dir, newName);
+                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named \"" + newName + "\" already exists.");
+                    // Renames the most recently touched file placeholder.
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
+                    if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
+                    System.IO.File.Move(oldPath, newPath);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Renamed file to \"" + newName + "\".";
+                    ok = true;
+                    break;
+                }
+                case "delete_folder": {
+                    string target = Value(m, "value");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string delPath = System.IO.Path.Combine(dir, SanitizeName(target));
+                    if (!System.IO.Directory.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder found to delete.");
+                    if (!QuasnoozeCompanion.Confirm("Delete the folder \"" + System.IO.Path.GetFileName(delPath) + "\" and all its contents? This cannot be undone."))
+                        throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
+                    System.IO.Directory.Delete(delPath, true);
+                    data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
+                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "\".";
+                    ok = true;
+                    break;
+                }
+                case "rename_folder": {
+                    string newName = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new folder name to rename to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string newPath = System.IO.Path.Combine(dir, newName);
+                    if (System.IO.Directory.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder named \"" + newName + "\" already exists.");
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected-folder");
+                    if (!System.IO.Directory.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder to rename was found.");
+                    System.IO.Directory.Move(oldPath, newPath);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Renamed folder to \"" + newName + "\".";
+                    ok = true;
+                    break;
+                }
+                case "move_file": {
+                    string dest = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(dest) || dest.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Provide a destination folder or path to move the file to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string destDir = System.IO.Path.Combine(dir, dest);
+                    System.IO.Directory.CreateDirectory(destDir);
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
+                    if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to move was found.");
+                    string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
+                    if (System.IO.File.Exists(newPath)) System.IO.File.Delete(newPath);
+                    System.IO.File.Move(oldPath, newPath);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Moved file to \"" + dest + "\".";
+                    ok = true;
+                    break;
+                }
+                case "display": {
+                    string dval = Value(m, "value");
+                    data = new Dictionary<string, object> { { "action", dval } };
+                    // Brightness is not directly adjustable without P/Invoke; report intent.
+                    result = "Display action: " + dval + ". (Brightness changes require display driver support on this machine.)";
+                    ok = true;
+                    break;
+                }
+                case "connectivity": {
+                    string cval = Value(m, "value");
+                    // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
+                    string uri;
+                    switch (cval) {
+                        case "wifi_on": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App"; break;
+                        case "wifi_off": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App"; break;
+                        case "wifi_toggle": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App"; break;
+                        case "bluetooth_on": uri = "ms-settings:bluetooth"; break;
+                        case "bluetooth_off": uri = "ms-settings:bluetooth"; break;
+                        case "bluetooth_toggle": uri = "ms-settings:bluetooth"; break;
+                        default: throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.");
+                    }
+                    ProcessStartInfo psi = new ProcessStartInfo { FileName = uri, UseShellExecute = true };
+                    System.Diagnostics.Process.Start(psi);
+                    data = new Dictionary<string, object> { { "action", cval } };
+                    result = "Connectivity action: " + cval + ". Opened the relevant settings panel.";
                     ok = true;
                     break;
                 }

@@ -218,7 +218,7 @@ Every number has a sample size, method, and reproduce command in [docs/RESULTS.m
 | Retrieval — Recall@1 / Recall@5 · MRR@5 | **0.93 / 1.00 · 1.00** | 7 answerable + 3 no-answer queries | `node scripts/evaluate-retrieval.js` |
 | Speech command accuracy — clean / accented / noisy / numbers-&-names | **100% / 75.0% / 75.0% / 70.0%** | 48 synthetic text utterances | `npm run speech` |
 | Physical-microphone acceptance — Windows host | **withheld — not yet run on hardware** | 0 spoken trials | `npm run speech:hardware` |
-| Full regression suite | **2112/2120 passed (8 skipped)** | 210 test files, ~46 s | `node --test --test-concurrency=4` |
+| Full regression suite | **2233/2241 passed (8 skipped)** | 213 test files, ~46 s | `node --test --test-concurrency=4` |
 | Parallel tool calls — independent read-only | **3/3 batched, 1 batch(es)** | 3 read-only calls | `node scripts/evaluate-bench-features.js` |
 | Token telemetry — provider-reported usage | **2/2 fields captured** | 2 usage fields | `node scripts/evaluate-bench-features.js` |
 | Retry with backoff — transient failures recovered | **3/3 scenarios recovered** | 3 retry scenarios | `node scripts/evaluate-bench-features.js` |
