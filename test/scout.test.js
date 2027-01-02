@@ -107,7 +107,7 @@ function fakeRequest({ status = 200, body = 'ok', headers = {} } = {}) {
 }
 
 test('network policy checks every DNS answer and pins the connection against rebinding', async () => {
-  for (const address of ['127.0.0.1', '10.1.1.1', '169.254.169.254', '100.64.0.1', '::1', '::ffff:127.0.0.1', 'fc00::1', 'fe80::1', '2001:db8::1']) assert.equal(isPublicAddress(address), false, address);
+  for (const address of ['127.0.0.1', '10.1.1.2', '169.254.169.254', '100.64.0.1', '::1', '::ffff:127.0.0.1', 'fc00::1', 'fe80::1', '2001:db8::1']) assert.equal(isPublicAddress(address), false, address);
   assert.equal(isPublicAddress('8.8.8.8'), true);
   let called = 0;
   await assert.rejects(fetchScoutSource(source, { lookup: async () => [{ address: '8.8.8.8', family: 4 }, { address: '127.0.0.1', family: 4 }], request: () => { called++; } }), /non-public/);

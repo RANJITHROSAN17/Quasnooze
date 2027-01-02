@@ -264,12 +264,12 @@ test("historical v0-state fixtures exist for all 6 stores & validate-product enf
   const tmp = mkdtempSync(join(tmpdir(), "qz-val-stale-"));
   try {
     const badReport = join(tmp, "stale-report.json");
-    const fakeExe = join(tmp, "Quasnooze-Setup-1.1.1.exe");
+    const fakeExe = join(tmp, "Quasnooze-Setup-1.1.2.exe");
     writeFileSync(fakeExe, "real-bytes-here");
     writeFileSync(badReport, JSON.stringify({
       gitCommitSha: "0000000000000000000000000000000000000000",
-      appVersion: "1.1.1",
-      installerFile: "Quasnooze-Setup-1.1.1.exe",
+      appVersion: "1.1.2",
+      installerFile: "Quasnooze-Setup-1.1.2.exe",
       installerSha256: "a".repeat(64), // valid hex format, WRONG digest!
       generatedAt: new Date().toISOString(),
       osVersion: "Windows 11",
@@ -287,8 +287,8 @@ test("historical v0-state fixtures exist for all 6 stores & validate-product enf
     const validHash = sha256(fakeExe);
     writeFileSync(badReport, JSON.stringify({
       gitCommitSha: "0000000000000000000000000000000000000000",
-      appVersion: "1.1.1",
-      installerFile: "Quasnooze-Setup-1.1.1.exe",
+      appVersion: "1.1.2",
+      installerFile: "Quasnooze-Setup-1.1.2.exe",
       installerSha256: validHash,
       generatedAt: new Date().toISOString(),
       osVersion: "Windows 11",
@@ -308,14 +308,14 @@ test("historical v0-state fixtures exist for all 6 stores & validate-product enf
 test("validate-product never infers a readiness match when the evaluated git revision is unavailable", () => {
   const tmp = mkdtempSync(join(tmpdir(), "qz-val-nogit-"));
   try {
-    const exe = join(tmp, "Quasnooze-Setup-1.1.1.exe");
+    const exe = join(tmp, "Quasnooze-Setup-1.1.2.exe");
     writeFileSync(exe, "real-bytes-here");
     const report = join(tmp, "report.json");
     // Source archive: no .git, so the evaluated revision cannot be established. Size is omitted too.
     writeFileSync(report, JSON.stringify({
       gitCommitSha: "5122a1a0000000000000000000000000000000000",
-      appVersion: "1.1.1",
-      installerFile: "Quasnooze-Setup-1.1.1.exe",
+      appVersion: "1.1.2",
+      installerFile: "Quasnooze-Setup-1.1.2.exe",
       installerSha256: sha256(exe),
       generatedAt: new Date().toISOString(),
       osVersion: "Windows 11",
@@ -338,7 +338,7 @@ test("validate-product never infers a readiness match when the evaluated git rev
 function runPackagingWithRevision(reportSha) {
   const tmp = mkdtempSync(join(tmpdir(), "qz-val-rev-"));
   const git = (args) => spawnSync("git", ["-c", "user.name=qz-test", "-c", "user.email=qz-test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: tmp, encoding: "utf8" });
-  const exe = join(tmp, "Quasnooze-Setup-1.1.1.exe");
+  const exe = join(tmp, "Quasnooze-Setup-1.1.2.exe");
   writeFileSync(exe, "real-bytes-here");
   const report = join(tmp, "report.json");
   git(["init", "-q"]);
@@ -346,8 +346,8 @@ function runPackagingWithRevision(reportSha) {
   const head = git(["rev-parse", "HEAD"]).stdout.trim();
   writeFileSync(report, JSON.stringify({
     gitCommitSha: reportSha === "HEAD" ? head : reportSha,
-    appVersion: "1.1.1",
-    installerFile: "Quasnooze-Setup-1.1.1.exe",
+    appVersion: "1.1.2",
+    installerFile: "Quasnooze-Setup-1.1.2.exe",
     installerSha256: sha256(exe),
     installerSizeMb: 2.5,
     generatedAt: new Date().toISOString(),
