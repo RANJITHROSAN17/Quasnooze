@@ -153,7 +153,13 @@ function checkPackage(pack) {
   // PNG trim remains (0 metadata bytes in the packed set). The budget rises
   // to 1 MiB + 232 KiB (1,286,144 bytes), ~12 KB above the CRLF measurement,
   // with that measurement recorded here; beyond this, trim.
-  assert.ok(pack.size > 0 && pack.size < 1_286_144, `tarball is ${pack.size} bytes (budget 1286144)`);
+  // Trust & verification initiative: scripts/verify-benchmark.js added to
+  // the npm files allowlist (a dispatched CLI target) measured 1,285,471
+  // bytes packed from an LF tree and 1,290,142 from a CRLF-converted tree
+  // (delta +4,671, matching the historical CRLF overhead). The budget rises
+  // to 1 MiB + 248 KiB (1,299,488 bytes), ~9 KB above the CRLF measurement,
+  // with that measurement recorded here; beyond this, trim.
+  assert.ok(pack.size > 0 && pack.size < 1_299_488, `tarball is ${pack.size} bytes (budget 1299488)`);
   const paths = pack.files.map(file => file.path);
   for (const path of paths) {
     assert.ok(!/(^|\/)(data|test|\.github)(\/|$)/.test(path), `local/development state bundled: ${path}`);
