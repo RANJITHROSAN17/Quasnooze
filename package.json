@@ -1,6 +1,6 @@
 {
   "name": "quasnooze",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Quasnooze by Quasynvo — a local-first personal AI assistant with a Fluid Motion Voice Engine, everyday tools and visible permissions.",
   "type": "module",
   "engines": {
