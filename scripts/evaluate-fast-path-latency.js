@@ -15,12 +15,13 @@ import { fileURLToPath } from "node:url";
 import { composeFastReply, matchFastIntent } from "../src/fast-path.js";
 
 function parseArgs(argv) {
-  const opts = { warm: 50, cold: 5, json: false, check: false, help: false };
+  const opts = { warm: 50, cold: 5, json: false, check: false, help: false, report: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--json") opts.json = true;
     else if (a === "--check") opts.check = true;
+    else if (a === "--report") opts.report = true;
     else if (a === "--warm" && argv[i + 1]) opts.warm = Math.max(1, Number(argv[++i]) || 50);
     else if (a === "--cold" && argv[i + 1]) opts.cold = Math.max(1, Number(argv[++i]) || 5);
   }
@@ -180,6 +181,18 @@ if (isCli()) {
     process.exit(0);
   }
   const report = measureFastPathLatency({ warm: opts.warm, cold: opts.cold });
+  if (opts.report) {
+    // Write a dated, committed artifact so site-data can source the measured
+    // numbers without re-measuring (which would make --check non-deterministic).
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { dirname, join, resolve } = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const here = dirname(fileURLToPath(import.meta.url));
+    const outDir = resolve(here, "..", "results");
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "fast-path-latency.json"), JSON.stringify(report, null, 2) + "\n", "utf8");
+    console.log(`✓ wrote results/fast-path-latency.json`);
+  }
   if (opts.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {

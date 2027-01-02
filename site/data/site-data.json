@@ -33,17 +33,23 @@
       "positives": 31,
       "negatives": 28,
       "wrong_routes": 0,
-      "medianLatencyMs": 4.3,
-      "p95LatencyMs": 7.9,
-      "latencySamples": 50
+      "medianLatencyMs": 0.0172,
+      "p95LatencyMs": 0.0448,
+      "latencySamples": 50,
+      "coldP50Ms": 0.1156,
+      "measuredAt": null
     },
     "verification": {
-      "injectedFaults": 20,
-      "detectedFaults": 20,
+      "injectedFaults": 34,
+      "detectedFaults": 34,
       "silentWrongSuccesses": 0,
-      "readBackMedianMs": 0.28,
-      "readBackP95Ms": 0.69,
-      "readBackSamples": 100
+      "totalScenarios": 56,
+      "verdictsCorrect": 56,
+      "readBackMedianMs": 0.084,
+      "readBackP95Ms": 1.315,
+      "readBackSamples": 56,
+      "measuredAt": "2027-01-02T19:24:45.084Z",
+      "commit": "a5ccddf"
     },
     "conversation": {
       "passed": 60,

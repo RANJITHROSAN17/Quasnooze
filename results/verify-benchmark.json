@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.0.0",
+  "summary": {
+    "total": 56,
+    "passed": 56,
+    "failed": 0,
+    "faults": {
+      "total": 34,
+      "caught": 34,
+      "detectionRate": 1
+    },
+    "baselines": {
+      "total": 19,
+      "accepted": 19,
+      "acceptanceRate": 1
+    },
+    "unsupported": {
+      "total": 3,
+      "honest": 3
+    },
+    "silentWrongSuccesses": 0,
+    "falseRejections": 0,
+    "latency": {
+      "n": 56,
+      "p50_ms": 0.098,
+      "p95_ms": 1.392,
+      "p99_ms": 2.974,
+      "min_ms": 0.018,
+      "max_ms": 2.974
+    },
+    "environment": {
+      "node": "v22.22.3",
+      "platform": "linux",
+      "arch": "x64",
+      "timestamp": "2027-01-02T19:24:59.510Z",
+      "commit": "a5ccddf"
+    },
+    "byGroup": {
+      "file": {
+        "total": 8,
+        "passed": 8,
+        "faults": 6,
+        "faultsCaught": 6,
+        "baselines": 2,
+        "baselinesAccepted": 2,
+        "unsupported": 0,
+        "unsupportedHonest": 0
+      },
+      "calc": {
+        "total": 9,
+        "passed": 9,
+        "faults": 5,
+        "faultsCaught": 5,
+        "baselines": 3,
+        "baselinesAccepted": 3,
+        "unsupported": 1,
+        "unsupportedHonest": 1
+      },
+      "task": {
+        "total": 10,
+        "passed": 10,
+        "faults": 6,
+        "faultsCaught": 6,
+        "baselines": 4,
+        "baselinesAccepted": 4,
+        "unsupported": 0,
+        "unsupportedHonest": 0
+      },
+      "reminder": {
+        "total": 6,
+        "passed": 6,
+        "faults": 4,
+        "faultsCaught": 4,
+        "baselines": 2,
+        "baselinesAccepted": 2,
+        "unsupported": 0,
+        "unsupportedHonest": 0
+      },
+      "memory": {
+        "total": 3,
+        "passed": 3,
+        "faults": 2,
+        "faultsCaught": 2,
+        "baselines": 1,
+        "baselinesAccepted": 1,
+        "unsupported": 0,
+        "unsupportedHonest": 0
+      },
+      "workflow": {
+        "total": 5,
+        "passed": 5,
+        "faults": 3,
+        "faultsCaught": 3,
+        "baselines": 2,
+        "baselinesAccepted": 2,
+        "unsupported": 0,
+        "unsupportedHonest": 0
+      },
+      "desktop": {
+        "total": 12,
+        "passed": 12,
+        "faults": 6,
+        "faultsCaught": 6,
+        "baselines": 5,
+        "baselinesAccepted": 5,
+        "unsupported": 1,
+        "unsupportedHonest": 1
+      },
+      "evidence": {
+        "total": 3,
+        "passed": 3,
+        "faults": 2,
+        "faultsCaught": 2,
+        "baselines": 0,
+        "baselinesAccepted": 0,
+        "unsupported": 1,
+        "unsupportedHonest": 1
+      }
+    }
+  },
+  "results": []
+}

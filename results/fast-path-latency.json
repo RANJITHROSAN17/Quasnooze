@@ -1,0 +1,49 @@
+{
+  "mode": "deterministic-in-process-trace",
+  "hardwareEvidence": false,
+  "limitations": [
+    "Measures in-process fast-path match + stub tool + reply composition only.",
+    "Does NOT measure microphone capture, STT endpointing, TTS playback, or live LLM inference.",
+    "Physical Windows mic/speaker latency remains tracked in #340."
+  ],
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.22.3",
+    "cpuCount": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.60GHz"
+  },
+  "cold": {
+    "count": 5,
+    "p50Ms": 0.1156,
+    "p95Ms": 3.7061
+  },
+  "warm": {
+    "count": 50,
+    "p50Ms": 0.0172,
+    "p95Ms": 0.0448,
+    "targetUnder400Ms": true
+  },
+  "interruptionChecks": [
+    {
+      "name": "partial-transcripts-no-side-effects-and-correction",
+      "passed": true,
+      "tasksWritten": 1
+    },
+    {
+      "name": "stop-playback-distinct-from-action-cancel",
+      "passed": true
+    },
+    {
+      "name": "interrupt-before-approved-write-leaves-zero-writes",
+      "passed": true,
+      "tasksWritten": 0
+    },
+    {
+      "name": "interrupt-after-approved-write-no-duplicate",
+      "passed": true,
+      "tasksWritten": 1
+    }
+  ],
+  "allInterruptionChecksPassed": true
+}
