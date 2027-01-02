@@ -274,8 +274,11 @@ export function parseComputerCommand(raw) {
   if (/^(?:take a )?screenshot$/i.test(clean)) return { action: "screenshot", value: "" };
   // Screen numbering and click-by-name/number resolve through the
   // accessibility tree in handleComputerCommand; no pixel guessing here.
-  if (/^(?:show numbers|list (?:screen )?(?:controls|elements))$/i.test(clean)) {
+  if (/^(?:please\s+)?(?:show(?:\s+me)?\s+(?:the\s+)?(?:numbers|numbered\s+controls|labels|elements|clickable\s+items|clickable\s+controls)|number(?:\s+the)?\s+(?:screen|buttons|controls|elements)|list(?:\s+the)?\s+(?:screen\s+)?(?:controls|elements)|highlight(?:\s+the\s+(?:controls|elements|buttons))?)$/i.test(clean)) {
     return { action: "show_numbers", value: "" };
+  }  // Clear/dismiss the numbered overlay
+  if (/^(?:please\s+)?(?:clear|hide|dismiss|remove)(?:\s+the)?\s+(?:numbers|numbered\s+controls|overlay|labels|highlights)$/i.test(clean)) {
+    return { action: "clear_numbers", value: "" };
   }
   const clickNumber = /^(?:click number|click)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)$/i.exec(clean);
   if (clickNumber) {

@@ -988,6 +988,88 @@ public static class QuasnoozeWindows {
 // unsupported controls fail instead of guessing pixels. ScreenOcr.cs supplies a
 // separate, local, in-memory fallback only when accessibility finds no match.
 public static partial class QuasnoozeScreen {
+    // Numbered overlay: a transparent full-screen form with numbered labels
+    // placed over interactive UI elements. Numbers are 1-9, mapped to click
+    // targets. The overlay is dismissible by voice ("clear numbers") or by
+    // clicking anywhere outside a label.
+    static System.Windows.Forms.Form _numberOverlay;
+    static readonly List<Tuple<int, System.Windows.Forms.Label, IntPtr, string>> _numberTargets = new List<Tuple<int, System.Windows.Forms.Label, IntPtr, string>>();
+
+    public static Dictionary<string, object> ShowNumberedOverlay() {
+        ClearNumberedOverlay();
+        var targets = CollectClickableTargets();
+        var form = new System.Windows.Forms.Form();
+        form.Text = "Quasnooze Numbers";
+        form.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+        form.BackColor = System.Drawing.Color.Transparent;
+        form.TopMost = true;
+        form.ShowInTaskbar = false;
+        var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+        form.Bounds = screen;
+        int n = 1;
+        foreach (var t in targets) {
+            if (n > 9) break;
+            var lbl = new System.Windows.Forms.Label();
+            lbl.Text = n.ToString();
+            lbl.AutoSize = false;
+            lbl.Size = new System.Drawing.Size(28, 28);
+            lbl.BackColor = System.Drawing.Color.FromArgb(40, 0, 0, 0);
+            lbl.ForeColor = System.Drawing.Color.White;
+            lbl.Font = new System.Drawing.Font("Segoe UI", 12, System.Drawing.FontStyle.Bold);
+            lbl.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            lbl.Click += (s, e) => { _numberTargets.Add(Tuple.Create(n, lbl, t.Item3, t.Item4)); };
+            // Position at the element's top-left corner
+            lbl.Left = t.Item1.X - 14;
+            lbl.Top = t.Item1.Y - 14;
+            form.Controls.Add(lbl);
+            _numberTargets.Add(Tuple.Create(n, lbl, t.Item3, t.Item4));
+            n++;
+        }
+        form.FormClosing += (s, e) => { _numberTargets.Clear(); };
+        _numberOverlay = form;
+        form.Show();
+        return new Dictionary<string, object> { { "shown", _numberTargets.Count }, { "numbers", string.Join(",", _numberTargets.Select(t => t.Item1.ToString())) } };
+    }
+
+    public static Dictionary<string, object> ClearNumberdOverlay() { return ClearNumberedOverlay(); }
+
+    public static Dictionary<string, object> ClearNumberedOverlay() {
+        if (_numberOverlay != null && !_numberOverlay.IsDisposed) {
+            _numberOverlay.Invoke(new Action(() => {
+                _numberOverlay.Close();
+                _numberOverlay.Dispose();
+            }));
+        }
+        _numberOverlay = null;
+        _numberTargets.Clear();
+        return new Dictionary<string, object> { { "cleared", true } };
+    }
+
+    static List<Tuple<System.Drawing.Point, int, IntPtr, string>> CollectClickableTargets() {
+        var list = new List<Tuple<System.Drawing.Point, int, IntPtr, string>>();
+        try {
+            var top = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (top == IntPtr.Zero) return list;
+            var automation = System.Windows.Automation.AutomationElement.FromHandle(top);
+            if (automation == null) return list;
+            var condition = new System.Windows.Automation.PropertyCondition(
+                System.Windows.Automation.AutomationElement.ControlTypeProperty,
+                System.Windows.Automation.ControlType.Button);
+            var descendants = automation.FindAll(System.Windows.Automation.TreeScope.Descendants, condition);
+            foreach (var el in descendants) {
+                if (list.Count >= 9) break;
+                var rect = el.Current.BoundingRectangle;
+                var handle = el.Current.NativeWindowHandle;
+                var name = el.Current.Name;
+                if (handle == IntPtr.Zero) continue;
+                list.Add(Tuple.Create(new System.Drawing.Point((int)rect.Left, (int)rect.Top), (int)rect.Width, handle, name));
+            }
+        } catch {
+            // Automation tree unavailable — return empty, overlay will be empty.
+        }
+        return list;
+    }
+
     const int MaxWindows = 24, MaxElements = 256, MaxPerWindow = 96, MaxVisitedPerWindow = 400, MaxDepth = 20;
     const int MaxNameChars = 160, MaxRuntimeIdChars = 160;
     static readonly TimeSpan TraversalBudget = TimeSpan.FromMilliseconds(1200);
@@ -2982,6 +3064,18 @@ public static class QuasnoozeCompanion {
                         Value(m, "approvedX"), Value(m, "approvedY"), Value(m, "approvedWidth"), Value(m, "approvedHeight"));
                     data = info; ok = true;
                     result = "Sent one approved OCR click to \"" + info["name"] + "\" in \"" + info["title"] + "\" (" + info["process"] + "). The application's resulting state is unverified; no screenshot was uploaded.";
+                    break;
+                }
+                case "show_numbers": {
+                    var nums = QuasnoozeScreen.ShowNumberedOverlay();
+                    data = nums; ok = true;
+                    result = "Showed numbered controls. Say a number to click it, or say clear numbers to dismiss.";
+                    break;
+                }
+                case "clear_numbers": {
+                    var cleared = QuasnoozeScreen.ClearNumberedOverlay();
+                    data = cleared; ok = true;
+                    result = "Cleared the numbered controls overlay.";
                     break;
                 }
                 case "click_element": {

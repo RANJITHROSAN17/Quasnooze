@@ -173,6 +173,23 @@ test("batch 3: power and display controls are deterministic", () => {
   assert.deepEqual(parse("turn on dark mode"), { action: "display", value: "dark_mode_on" });
   assert.deepEqual(parse("turn off dark mode"), { action: "display", value: "dark_mode_off" });
 });
+test("batch 5: visual numbered controls show/clear variants", () => {
+  assert.deepEqual(parse("show numbers"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show me the numbers"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show labels"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show elements"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show clickable items"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("show numbered controls"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("number the screen"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("number the buttons"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("highlight"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("highlight the controls"), { action: "show_numbers", value: "" });
+  assert.deepEqual(parse("clear numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("hide numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("dismiss numbers"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("remove the overlay"), { action: "clear_numbers", value: "" });
+  assert.deepEqual(parse("clear the highlights"), { action: "clear_numbers", value: "" });
+});
 test("batch 4: macro/routine triggers are deterministic, not AI", () => {
   assert.deepEqual(parse("run morning routine"), { action: "run_macro", value: "morning" });
   assert.deepEqual(parse("run the morning routine"), { action: "run_macro", value: "morning" });
