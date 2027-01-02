@@ -245,7 +245,7 @@ public static class QuasnoozeTyping {
             list.Add(MakeMouseInput(0x0001, ix, iy, 0));
         }
         list.Add(MakeMouseInput(LEFT_UP, x2, y2, 0));
-        SendInput(list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
     }
     static INPUT MakeMouseInput(uint flags, int x, int y, uint data) {
         return new INPUT {
@@ -253,7 +253,7 @@ public static class QuasnoozeTyping {
             U = new InputUnion {
                 mi = new MOUSEINPUT {
                     dx = x, dy = y, mouseData = 0,
-                    dwFlags = flags, time = 0, dwExtraInfo = IntPtr.Zero
+                    dwFlags = flags, time = 0, dwExtraInfo = UIntPtr.Zero
                 }
             }
         };
@@ -1135,7 +1135,8 @@ public static partial class QuasnoozeScreen {
                 System.Windows.Automation.AutomationElement.ControlTypeProperty,
                 System.Windows.Automation.ControlType.Button);
             var descendants = automation.FindAll(System.Windows.Automation.TreeScope.Descendants, condition);
-            foreach (var el in descendants) {
+            for (int di = 0; di < descendants.Count; di++) {
+                var el = descendants[di];
                 if (list.Count >= 9) break;
                 var rect = el.Current.BoundingRectangle;
                 var handle = el.Current.NativeWindowHandle;
@@ -3550,11 +3551,11 @@ public static class QuasnoozeCompanion {
                     string path = System.IO.Path.Combine(dir, name);
                     if (System.IO.File.Exists(path)) {
                         data = new Dictionary<string, object> { { "path", path }, { "existed", true } };
-                        result = """ + name + "" already exists at " + path + ". Nothing was overwritten.";
+                        result = "\"" + name + "\" already exists at " + path + ". Nothing was overwritten.";
                     } else {
                         System.IO.File.WriteAllText(path, "");
                         data = new Dictionary<string, object> { { "path", path }, { "existed", false } };
-                        result = "Created file "" + name + "" at " + path + ".";
+                        result = "Created file \"" + name + "\" at " + path + ".";
                     }
                     ok = true;
                     break;
@@ -3566,11 +3567,11 @@ public static class QuasnoozeCompanion {
                         : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SanitizeName(target));
                     if (!System.IO.File.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file found to delete.");
                     // Destructive: name the file in the confirmation.
-                    if (!QuasnoozeCompanion.Confirm("Delete the file "" + System.IO.Path.GetFileName(delPath) + ""? This cannot be undone."))
+                    if (!QuasnoozeCompanion.Confirm("Delete the file \"" + System.IO.Path.GetFileName(delPath) + "\"? This cannot be undone."))
                         throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
                     System.IO.File.Delete(delPath);
                     data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
-                    result = "Deleted "" + System.IO.Path.GetFileName(delPath) + "".";
+                    result = "Deleted \"" + System.IO.Path.GetFileName(delPath) + "\".";
                     ok = true;
                     break;
                 }
@@ -3580,13 +3581,13 @@ public static class QuasnoozeCompanion {
                         throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new file name to rename to.");
                     string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                     string newPath = System.IO.Path.Combine(dir, newName);
-                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named "" + newName + "" already exists.");
+                    if (System.IO.File.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A file named \"" + newName + "\" already exists.");
                     // Renames the most recently touched file placeholder.
                     string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected.txt");
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
-                    result = "Renamed file to "" + newName + "".";
+                    result = "Renamed file to \"" + newName + "\".";
                     ok = true;
                     break;
                 }
@@ -3630,7 +3631,7 @@ public static class QuasnoozeCompanion {
                     string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
                     System.IO.File.Move(oldPath, newPath, true);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
-                    result = "Moved file to "" + dest + "".";
+                    result = "Moved file to \"" + dest + "\".";
                     ok = true;
                     break;
                 }
@@ -3645,15 +3646,16 @@ public static class QuasnoozeCompanion {
                 case "connectivity": {
                     string cval = Value(m, "value");
                     // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
-                    string uri = cval switch {
-                        "wifi_on" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App",
-                        "wifi_off" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
-                        "wifi_toggle" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
-                        "bluetooth_on" => "ms-settings:bluetooth",
-                        "bluetooth_off" => "ms-settings:bluetooth",
-                        "bluetooth_toggle" => "ms-settings:bluetooth",
-                        _ => throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.")
-                    };
+                    string uri;
+                    switch (cval) {
+                        case "wifi_on": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App"; break;
+                        case "wifi_off": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App"; break;
+                        case "wifi_toggle": uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App"; break;
+                        case "bluetooth_on": uri = "ms-settings:bluetooth"; break;
+                        case "bluetooth_off": uri = "ms-settings:bluetooth"; break;
+                        case "bluetooth_toggle": uri = "ms-settings:bluetooth"; break;
+                        default: throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.");
+                    }
                     ProcessStartInfo psi = new ProcessStartInfo { FileName = uri, UseShellExecute = true };
                     System.Diagnostics.Process.Start(psi);
                     data = new Dictionary<string, object> { { "action", cval } };
