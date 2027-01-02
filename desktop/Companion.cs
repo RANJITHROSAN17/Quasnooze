@@ -3570,7 +3570,7 @@ public static class QuasnoozeCompanion {
                         throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
                     System.IO.File.Delete(delPath);
                     data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
-                    result = "Deleted "" + System.IO.Path.GetFileName(delPath) + "".";
+                    result = "Deleted \"" + System.IO.Path.GetFileName(delPath) + "\".";
                     ok = true;
                     break;
                 }
@@ -3586,7 +3586,7 @@ public static class QuasnoozeCompanion {
                     if (!System.IO.File.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No file to rename was found.");
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
-                    result = "Renamed file to "" + newName + "".";
+                    result = "Renamed file to \"" + newName + "\".";
                     ok = true;
                     break;
                 }
@@ -3599,7 +3599,7 @@ public static class QuasnoozeCompanion {
                         throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
                     System.IO.Directory.Delete(delPath, true);
                     data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
-                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "".";
+                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "\".";
                     ok = true;
                     break;
                 }
@@ -3630,7 +3630,7 @@ public static class QuasnoozeCompanion {
                     string newPath = System.IO.Path.Combine(destDir, System.IO.Path.GetFileName(oldPath));
                     System.IO.File.Move(oldPath, newPath, true);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
-                    result = "Moved file to "" + dest + "".";
+                    result = "Moved file to \"" + dest + "\".";
                     ok = true;
                     break;
                 }
