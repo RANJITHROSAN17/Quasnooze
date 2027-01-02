@@ -2460,7 +2460,7 @@ public static class QuasnoozeCompanion {
             uint[] mods; uint vk; int presses;
             if (!ParseKeySpec(value, out mods, out vk, out presses))
                 throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
-            if (field == null || !SameField(field, target))
+            if (!SameField(field, target))
                 throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a window first.");
             QuasnoozeTyping.RefuseCredentialField();
             string keyProcess = Convert.ToString(QuasnoozeWindows.Info(target)["process"]);
