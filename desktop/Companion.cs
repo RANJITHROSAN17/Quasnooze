@@ -1582,7 +1582,7 @@ public static class QuasnoozeCompanion {
         if (string.IsNullOrWhiteSpace(raw)) return "quasnooze-file";
         foreach (char c in System.IO.Path.GetInvalidFileNameChars())
             raw = raw.Replace(c, '_');
-        raw = raw.Replace("/", "_").Replace("\\\", "_");
+        raw = raw.Replace("/", "_").Replace("\\", "_");
         var parts = raw.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
         string name = parts.Length > 0 ? parts[parts.Length - 1] : raw;
         if (name.Length > 120) name = name.Substring(0, 120);
@@ -3647,7 +3647,7 @@ public static class QuasnoozeCompanion {
                     // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
                     string uri;
                     if (cval == "wifi_on" || cval == "wifi_off" || cval == "wifi_toggle") {
-                        uri = "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App";
+                        uri = "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App";
                     } else if (cval == "bluetooth_on" || cval == "bluetooth_off" || cval == "bluetooth_toggle") {
                         uri = "ms-settings:bluetooth";
                     } else {
