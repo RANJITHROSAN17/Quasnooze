@@ -659,10 +659,10 @@ test("new deterministic shapes never escalate from the Q&A lane", () => {
   assert.equal(agentTaskUtterance("volume up"), null);
   assert.equal(agentTaskUtterance("show numbers"), null);
 });
-test("native Q&A works with Ollama builds that omit show capabilities", async () => {
+test("native Q&A works when Ollama show omits capabilities and model_info", async () => {
   const request = async (path) => {
     if (path === "tags") return { models: [{ name: "llama3.2:latest", size: 10 }] };
-    if (path === "show") return { model_info: { "general.architecture": "llama" } };
+    if (path === "show") return {};
     if (path === "chat") return { done: true, message: { content: "legacy draft" } };
     throw new Error("unexpected " + path);
   };
