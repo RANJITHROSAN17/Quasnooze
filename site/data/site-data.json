@@ -45,11 +45,11 @@
       "silentWrongSuccesses": 0,
       "totalScenarios": 56,
       "verdictsCorrect": 56,
-      "readBackMedianMs": 0.084,
-      "readBackP95Ms": 1.315,
+      "readBackMedianMs": 0.11,
+      "readBackP95Ms": 1.538,
       "readBackSamples": 56,
-      "measuredAt": "2027-01-02T19:24:45.084Z",
-      "commit": "a5ccddf"
+      "measuredAt": "2027-01-02T19:36:48.222Z",
+      "commit": "53241c5"
     },
     "conversation": {
       "passed": 60,
