@@ -1225,7 +1225,7 @@ public static class QuasnoozeCompanion {
     static readonly List<TimerSnapshot> CurrentTimers = new List<TimerSnapshot>();
 
     sealed class TimerSnapshot {
-        public string Label;
+        public readonly string Label;
         public long EndsAt;
         public TimerSnapshot(string label, long endsAt) { Label = label; EndsAt = endsAt; }
     }
