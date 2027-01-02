@@ -3645,15 +3645,14 @@ public static class QuasnoozeCompanion {
                 case "connectivity": {
                     string cval = Value(m, "value");
                     // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
-                    string uri = cval switch {
-                        "wifi_on" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App",
-                        "wifi_off" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
-                        "wifi_toggle" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
-                        "bluetooth_on" => "ms-settings:bluetooth",
-                        "bluetooth_off" => "ms-settings:bluetooth",
-                        "bluetooth_toggle" => "ms-settings:bluetooth",
-                        _ => throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.")
-                    };
+                    string uri;
+                    if (cval == "wifi_on" || cval == "wifi_off" || cval == "wifi_toggle") {
+                        uri = "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App";
+                    } else if (cval == "bluetooth_on" || cval == "bluetooth_off" || cval == "bluetooth_toggle") {
+                        uri = "ms-settings:bluetooth";
+                    } else {
+                        throw new QuasnoozeWindows.OsFailure("UNKNOWN_OP", "Unknown connectivity action.");
+                    }
                     ProcessStartInfo psi = new ProcessStartInfo { FileName = uri, UseShellExecute = true };
                     System.Diagnostics.Process.Start(psi);
                     data = new Dictionary<string, object> { { "action", cval } };
