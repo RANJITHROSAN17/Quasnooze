@@ -230,6 +230,34 @@ public static class QuasnoozeTyping {
         };
         SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
     }
+    // Mouse drag: press at (x1,y1), move in small steps to (x2,y2), release.
+    // Optional duration (ms) controls step count for smoother swipes.
+    public static void DragMouse(int x1, int y1, int x2, int y2) { DragMouse(x1, y1, x2, y2, 150); }
+    public static void DragMouse(int x1, int y1, int x2, int y2, int durationMs) {
+        const uint LEFT_DOWN = 0x0002, LEFT_UP = 0x0004;
+        int steps = Math.Max(8, durationMs / 20);
+        var list = new List<INPUT>();
+        list.Add(MakeMouseInput(LEFT_DOWN, x1, y1, 0));
+        for (int i = 1; i < steps; i++) {
+            double t = (double)i / steps;
+            int ix = x1 + (int)Math.Round((x2 - x1) * t);
+            int iy = y1 + (int)Math.Round((y2 - y1) * t);
+            list.Add(MakeMouseInput(0x0001, ix, iy, 0));
+        }
+        list.Add(MakeMouseInput(LEFT_UP, x2, y2, 0));
+        SendInput(list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+    }
+    static INPUT MakeMouseInput(uint flags, int x, int y, uint data) {
+        return new INPUT {
+            type = 0,
+            U = new InputUnion {
+                mi = new MOUSEINPUT {
+                    dx = x, dy = y, mouseData = 0,
+                    dwFlags = flags, time = 0, dwExtraInfo = IntPtr.Zero
+                }
+            }
+        };
+    }
 
     public static void RefuseCredentialField() {
         try {
@@ -2579,6 +2607,47 @@ public static class QuasnoozeCompanion {
             }
             return "Clicked in " + clickProcess + ".";
         }
+        if (action == "mouse_drag") {
+            string dir = value;
+            int pixels = 200;
+            int cx, cy;
+            QuasnoozeTyping.GetCursor(out cx, out cy);
+            int nx = cx, ny = cy;
+            if (dir == "left") nx -= pixels;
+            else if (dir == "right") nx += pixels;
+            else if (dir == "up") ny -= pixels;
+            else if (dir == "down") ny += pixels;
+            else if (dir == "center") {
+                var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+                nx = bounds.X + bounds.Width / 2; ny = bounds.Y + bounds.Height / 2;
+            } else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            IntPtr fg = QuasnoozeWindows.User32.GetForegroundWindow();
+            if (fg == IntPtr.Zero || !QuasnoozeWindows.User32.IsWindow(fg))
+                throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a window first.");
+            string dragProcess = Convert.ToString(QuasnoozeWindows.Info(fg)["process"]);
+            if (!Confirm("Drag from current position to " + dir + " in " + dragProcess + "?"))
+                throw new QuasnoozeWindows.OsFailure("DENIED", "Drag declined.");
+            QuasnoozeTyping.DragMouse(cx, cy, nx, ny);
+            return "Dragged " + dir + " in " + dragProcess + ".";
+        }
+        if (action == "mouse_swipe") {
+            string dir = value;
+            int distance = 300;
+            int cx, cy;
+            QuasnoozeTyping.GetCursor(out cx, out cy);
+            int nx = cx, ny = cy;
+            if (dir == "left") nx -= distance;
+            else if (dir == "right") nx += distance;
+            else if (dir == "up") ny -= distance;
+            else if (dir == "down") ny += distance;
+            else throw new QuasnoozeWindows.OsFailure("CHANGED", "Command unavailable.");
+            if (nx < 0) nx = 0;
+            if (ny < 0) ny = 0;
+            QuasnoozeTyping.DragMouse(cx, cy, nx, ny, 250);
+            return "Swiped " + dir + ".";
+        }
         var field = ComputerField;
         IntPtr target = ComputerTarget;
         if (!SameField(field, target)) throw new QuasnoozeWindows.OsFailure("NO_TARGET", "Focus a supported field.");
@@ -3132,6 +3201,34 @@ public static class QuasnoozeCompanion {
                     System.IO.File.Move(oldPath, newPath);
                     data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
                     result = "Renamed file to "" + newName + "".";
+                    ok = true;
+                    break;
+                }
+                case "delete_folder": {
+                    string target = Value(m, "value");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string delPath = System.IO.Path.Combine(dir, SanitizeName(target));
+                    if (!System.IO.Directory.Exists(delPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder found to delete.");
+                    if (!QuasnoozeCompanion.Confirm("Delete the folder \"" + System.IO.Path.GetFileName(delPath) + "\" and all its contents? This cannot be undone."))
+                        throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
+                    System.IO.Directory.Delete(delPath, true);
+                    data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
+                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "".";
+                    ok = true;
+                    break;
+                }
+                case "rename_folder": {
+                    string newName = SanitizeName(Value(m, "value"));
+                    if (string.IsNullOrEmpty(newName) || newName.Equals("this", StringComparison.OrdinalIgnoreCase))
+                        throw new QuasnoozeWindows.OsFailure("NO_NAME", "Provide a new folder name to rename to.");
+                    string dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    string newPath = System.IO.Path.Combine(dir, newName);
+                    if (System.IO.Directory.Exists(newPath)) throw new QuasnoozeWindows.OsFailure("EXISTS", "A folder named \"" + newName + "\" already exists.");
+                    string oldPath = System.IO.Path.Combine(dir, "quasnooze-selected-folder");
+                    if (!System.IO.Directory.Exists(oldPath)) throw new QuasnoozeWindows.OsFailure("NOT_FOUND", "No folder to rename was found.");
+                    System.IO.Directory.Move(oldPath, newPath);
+                    data = new Dictionary<string, object> { { "old_path", oldPath }, { "new_path", newPath } };
+                    result = "Renamed folder to \"" + newName + "\".";
                     ok = true;
                     break;
                 }

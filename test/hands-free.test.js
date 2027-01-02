@@ -120,6 +120,59 @@ test("defect #14: take screenshot / capture screen is deterministic", () => {
   assert.deepEqual(parse("take a screenshot"), { action: "screenshot", value: "" });
   assert.deepEqual(parse("capture screen"), { action: "screenshot", value: "" });
 });
+test("batch 3: mouse click variants and move/drag/swipe are deterministic", () => {
+  assert.deepEqual(parse("left click"), { action: "mouse_click", value: "left|1" });
+  assert.deepEqual(parse("triple click"), { action: "mouse_click", value: "left|3" });
+  assert.deepEqual(parse("right double click"), { action: "mouse_click", value: "right|2" });
+  assert.deepEqual(parse("move mouse to top left"), { action: "mouse_move", value: "0|0" });
+  assert.deepEqual(parse("move mouse to bottom right"), { action: "mouse_move", value: "1|1" });
+  assert.deepEqual(parse("drag to left"), { action: "mouse_drag", value: "left" });
+  assert.deepEqual(parse("swipe up"), { action: "mouse_swipe", value: "up" });
+  assert.deepEqual(parse("swipe down"), { action: "mouse_swipe", value: "down" });
+});
+test("batch 3: mouse grid number/tap are deterministic", () => {
+  assert.deepEqual(parse("number 5"), { action: "click_element", value: { kind: "index", n: 5 } });
+  assert.deepEqual(parse("tap 3"), { action: "click_element", value: { kind: "index", n: 3 } });
+});
+test("batch 3: arrow key variants parse canonically", () => {
+  assert.deepEqual(parse("press up arrow"), { action: "key", value: "up" });
+  assert.deepEqual(parse("press down arrow"), { action: "key", value: "down" });
+  assert.deepEqual(parse("press left arrow"), { action: "key", value: "left" });
+  assert.deepEqual(parse("press right arrow"), { action: "key", value: "right" });
+});
+test("batch 3: window navigation and hide-all are deterministic", () => {
+  assert.deepEqual(parse("next window"), { action: "focus", value: "next window" });
+  assert.deepEqual(parse("previous window"), { action: "focus", value: "previous window" });
+  assert.deepEqual(parse("hide all windows"), { action: "key", value: "win+d" });
+});
+test("batch 3: media play/pause/stop are deterministic", () => {
+  assert.deepEqual(parse("play"), { action: "media", value: "play" });
+  assert.deepEqual(parse("pause"), { action: "media", value: "pause" });
+  assert.deepEqual(parse("stop"), { action: "media", value: "stop" });
+});
+test("batch 3: folder operations and file search are deterministic", () => {
+  assert.deepEqual(parse("delete folder"), { action: "delete_folder", value: "this" });
+  assert.deepEqual(parse("rename folder"), { action: "rename_folder", value: "this" });
+  assert.deepEqual(parse("find file"), { action: "key", value: "win+e" });
+  assert.deepEqual(parse("search file"), { action: "key", value: "win+e" });
+});
+test("batch 3: browser tab and page controls are deterministic", () => {
+  assert.deepEqual(parse("next tab"), { action: "key", value: "ctrl+tab" });
+  assert.deepEqual(parse("previous tab"), { action: "key", value: "ctrl+shift+tab" });
+  assert.deepEqual(parse("refresh page"), { action: "key", value: "ctrl+r" });
+  assert.deepEqual(parse("reload page"), { action: "key", value: "ctrl+r" });
+  assert.deepEqual(parse("clear address bar"), { action: "key", value: "ctrl+l" });
+  assert.deepEqual(parse("bookmark this page"), { action: "key", value: "ctrl+d" });
+});
+test("batch 3: power and display controls are deterministic", () => {
+  assert.deepEqual(parse("log off"), { action: "power", value: "logoff" });
+  assert.deepEqual(parse("reboot"), { action: "power", value: "restart" });
+  assert.deepEqual(parse("force shutdown"), { action: "power", value: "force_shutdown" });
+  assert.deepEqual(parse("toggle fullscreen"), { action: "display", value: "fullscreen_toggle" });
+  assert.deepEqual(parse("exit fullscreen"), { action: "display", value: "fullscreen_off" });
+  assert.deepEqual(parse("turn on dark mode"), { action: "display", value: "dark_mode_on" });
+  assert.deepEqual(parse("turn off dark mode"), { action: "display", value: "dark_mode_off" });
+});
 test("press keyspecs and one-word keyboard shortcuts parse canonically", () => {
   assert.deepEqual(parse("press enter"), { action: "key", value: "enter" });
   assert.deepEqual(parse("press control s"), { action: "key", value: "ctrl+s" });

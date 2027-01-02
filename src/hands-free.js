@@ -54,7 +54,8 @@ const NUMBER_WORDS = { ...COUNT_WORDS, eleven: 11, twelve: 12, thirteen: 13, fou
 
 function canonicalKeySpec(raw) {
   let spec = String(raw ?? "").trim().toLowerCase()
-    .replace(/page\s+down/g, "pagedown").replace(/page\s+up/g, "pageup");
+    .replace(/page\s+down/g, "pagedown").replace(/page\s+up/g, "pageup")
+    .replace(/\s+arrow$/g, "");
   let count = 1;
   const countMatch = /^(.+?)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+times$/.exec(spec);
   if (countMatch) {
@@ -132,7 +133,7 @@ export function parseComputerCommand(raw) {
   // private data, they name a browser field (the bare word trips the
   // privacy screen's address term).
   const addrBar = typeof raw === "string" ? raw.trim().replace(/^please\s+/i, "").replace(/[.!?]$/, "").toLowerCase() : "";
-  if (addrBar === "focus address bar" || addrBar === "address bar") return { action: "key", value: "ctrl+l" };
+  if (addrBar === "focus address bar" || addrBar === "address bar" || addrBar === "clear address bar") return { action: "key", value: "ctrl+l" };
   if (typeof raw !== "string" || raw.length > 512 || sensitive.test(raw.normalize("NFKC"))) {
     return { reason: "Private or unsupported input. Nothing was sent." };
   }
@@ -336,6 +337,75 @@ export function parseComputerCommand(raw) {
   // Defect #14: "take a screenshot" / "capture screen" must be deterministic.
   const captureScreen = /^(?:please\s+)?(?:take\s+(?:a\s+)?screenshot|capture\s+(?:the\s+)?screen|capture\s+screen)$/i.exec(clean);
   if (captureScreen) return { action: "screenshot", value: "" };
+
+  // === BATCH 3: Universal deterministic command engine ===
+  // Mouse: "left click", "triple click", "right double click"
+  if (/^(?:please\s+)?left\s+click$/i.test(clean)) return { action: "mouse_click", value: "left|1" };
+  if (/^(?:please\s+)?triple\s+click$/i.test(clean)) return { action: "mouse_click", value: "left|3" };
+  if (/^(?:please\s+)?right\s+double\s+click$/i.test(clean)) return { action: "mouse_click", value: "right|2" };
+  // Mouse: "move mouse to <position>"
+  const mousePos = /^(?:please\s+)?move\s+mouse\s+to\s+(top\s+left|top\s+right|bottom\s+left|bottom\s+right|top|bottom|left|right|center)$/i.exec(clean);
+  if (mousePos) {
+    const pos = mousePos[1].toLowerCase().replace(/\s+/g, "-");
+    const map = { "top-left": "0|0", "top-right": "1|0", "bottom-left": "0|1", "bottom-right": "1|1", "top": "0.5|0", "bottom": "0.5|1", "left": "0|0.5", "right": "1|0.5", "center": "0.5|0.5" };
+    return { action: "mouse_move", value: map[pos] || pos };
+  }
+  // Mouse: "drag to <direction>"
+  const dragTo = /^(?:please\s+)?drag(?:\s+it)?\s+to\s+(left|right|up|down|center)$/i.exec(clean);
+  if (dragTo) return { action: "mouse_drag", value: dragTo[1].toLowerCase() };
+  // Mouse: "swipe <direction>"
+  const swipe = /^(?:please\s+)?swipe\s+(left|right|up|down)$/i.exec(clean);
+  if (swipe) return { action: "mouse_swipe", value: swipe[1].toLowerCase() };
+
+  // Mouse grid: "number N" / "tap N" (numbered controls)
+  const gridTap = /^(?:please\s+)?(?:number|tap)\s+([1-9])$/i.exec(clean);
+  if (gridTap) return { action: "click_element", value: { kind: "index", n: parseInt(gridTap[1], 10) } };
+
+  // Keyboard: arrow keys
+  const arrowKeys = /^(?:please\s+)?press\s+(up|down|left|right)\s*(?:arrow)?$/i.exec(clean);
+  if (arrowKeys) return { action: "key", value: arrowKeys[1].toLowerCase() + "arrow" };
+
+  // Window: "next window" / "previous window"
+  if (/^(?:please\s+)?(?:next|following)\s+window$/i.test(clean)) return { action: "focus", value: "next window" };
+  if (/^(?:please\s+)?(?:previous|last)\s+window$/i.test(clean)) return { action: "focus", value: "previous window" };
+  // Window: "hide all windows" -> show desktop
+  if (/^(?:please\s+)?hide\s+(?:all\s+)?windows$/i.test(clean)) return { action: "key", value: "win+d" };
+
+  // Media: "play", "pause", "stop"
+  if (/^(?:please\s+)?play$/i.test(clean)) return { action: "media", value: "play" };
+  if (/^(?:please\s+)?pause$/i.test(clean)) return { action: "media", value: "pause" };
+  if (/^(?:please\s+)?(?:stop|halt)$/i.test(clean)) return { action: "media", value: "stop" };
+
+  // File ops: "list folder", "delete folder", "rename folder"
+  if (/^(?:please\s+)?(?:list|show|open)\s+(?:the\s+)?folder$/i.test(clean)) return { action: "launch", value: "folder" };
+  const delFolder = /^(?:please\s+)?delete\s+(?:the\s+)?folder(?:\s+([\w.-]+))?$/i.exec(clean);
+  if (delFolder) return { action: "delete_folder", value: delFolder[1] ? delFolder[1].trim() : "this" };
+  const renFolder = /^(?:please\s+)?rename\s+(?:the\s+)?folder(?:\s+to\s+([\w.-]+))?$/i.exec(clean);
+  if (renFolder) return { action: "rename_folder", value: renFolder[1] ? renFolder[1].trim() : "this" };
+  // File ops: "find file" / "search file" -> open file search in explorer
+  if (/^(?:please\s+)?(?:find|search|look\s+for)\s+(?:a\s+)?file$/i.test(clean)) return { action: "key", value: "win+e" };
+
+  // Browser: "next tab", "previous tab"
+  if (/^(?:please\s+)?(?:next|following)\s+tab$/i.test(clean)) return { action: "key", value: "ctrl+tab" };
+  if (/^(?:please\s+)?(?:previous|last)\s+tab$/i.test(clean)) return { action: "key", value: "ctrl+shift+tab" };
+  // Browser: "refresh page" / "reload page"
+  if (/^(?:please\s+)?(?:refresh|reload)\s+(?:the\s+)?(?:page|site)$/i.test(clean)) return { action: "key", value: "ctrl+r" };
+  // Browser: "clear address bar"
+  if (/^(?:please\s+)?clear\s+(?:the\s+)?address\s+bar$/i.test(clean)) return { action: "key", value: "ctrl+l" };
+  // Browser: "bookmark this page"
+  if (/^(?:please\s+)?bookmark\s+(?:this\s+)?(?:page|site)$/i.test(clean)) return { action: "key", value: "ctrl+d" };
+
+  // Power: "log off", "reboot", "force shutdown"
+  if (/^(?:please\s+)?log\s+off$/i.test(clean)) return { action: "power", value: "logoff" };
+  if (/^(?:please\s+)?reboot$/i.test(clean)) return { action: "power", value: "restart" };
+  if (/^(?:please\s+)?force\s+shutdown$/i.test(clean)) return { action: "power", value: "force_shutdown" };
+
+  // Display: "toggle fullscreen" / "go fullscreen" / "exit fullscreen"
+  if (/^(?:please\s+)?(?:toggle|go)\s+fullscreen$/i.test(clean)) return { action: "display", value: "fullscreen_toggle" };
+  if (/^(?:please\s+)?(?:exit|leave|turn\s+off)\s+fullscreen$/i.test(clean)) return { action: "display", value: "fullscreen_off" };
+  // Display: dark mode
+  if (/^(?:please\s+)?(?:turn\s+on|enable)\s+dark\s+mode$/i.test(clean)) return { action: "display", value: "dark_mode_on" };
+  if (/^(?:please\s+)?(?:turn\s+off|disable)\s+dark\s+mode$/i.test(clean)) return { action: "display", value: "dark_mode_off" };
 
   if (new RegExp(`^${AGENT_TASK_VERBS}\\b`, "i").test(clean)) return { action: "agent", value: clean };
   const draft = /^(?:type|dictate) (.{1,320})$/i.exec(text);
