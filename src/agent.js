@@ -29,6 +29,7 @@ import { classifyCommand, classifySystemControl, classifyToolAction, describeTie
 import { POLICY_DECISIONS, resolveHarnessPipeline } from "./harness/events.js";
 import { TOOL_MAP, DANGEROUS, toolSchemas, SafePathError, screenCommand, isClipboardEnabled, isTrackerEnabled, TRACKER_TOOL_NAMES, withWorkspaceRoots, activeWorkspaceRoots, isWorkspaceScoped } from "./tools.js";
 import { selectToolsForTurn, pruneToolSchemas, READ_ONLY_TOOL_NAMES } from "./tool-router.js";
+import { resolveMcpCall } from "./mcp/router.js";
 import { inspectCodingRepo, createCodingWorktree, codingSession, bindCodingSession, releaseCodingSession } from "./agent/worktree.js";
 import { mintWriteApproval } from "./tracker/adapter.js";
 import { loadSession, appendMessage, loadMemory, loadReferents, recordReferents, onSessionDeleted } from "./store.js";
@@ -1487,6 +1488,23 @@ async function runAgentTurn({
         refusePlan(call, tool, call.name, "intent-guard", `Blocked by intent guard: ${why}`);
         continue;
       }
+      // Task-scoped MCP (issue #156): dispatch re-checks the owner-approved
+      // scope, so a fabricated call to a filtered or spoofed server/tool is
+      // refused here — before approval, before any transport call. Scoped
+      // MCP also never runs unattended: it needs the originating session.
+      if (tool?.mcpScoped) {
+        if (unattended) {
+          const why = "A scheduled run cannot call a task-scoped MCP tool; it needs the originating session's approval.";
+          refusePlan(call, tool, call.name, "unattended", why);
+          continue;
+        }
+        try {
+          resolveMcpCall(tool.mcpScope, call.name);
+        } catch (err) {
+          refusePlan(call, tool, call.name, "mcp-scope", `Refused: ${String(err?.message || err).slice(0, 300)} Nothing was called.`);
+          continue;
+        }
+      }
       if (call.macro && unattended) {
         const why = "A scheduled run cannot invoke a macro; macro actions need an interactive owner.";
         refusePlan(call, tool, call.name, "unattended", why);
@@ -1715,6 +1733,10 @@ async function runAgentTurn({
       const macroPreapproved = Boolean(call.macro?.preapproved && macroPolicy?.preapprovable);
       const baselineMustAsk = DANGEROUS.has(tool.name) && !macroPreapproved && !config.autoApprove && tier?.tier !== TIER_READ && !sessionGranted;
       const policyMustAsk = (isWorkspaceScoped() && DANGEROUS.has(tool.name)) || toolRisk.freshApproval ||
+        // Scoped MCP (issue #156) always asks the originating session, even
+        // under PINCH_AUTO_APPROVE or a pre-approved macro: the scope is a
+        // narrower trust bargain than the legacy trusted-server opt-out.
+        tool.mcpScoped === true ||
         (call.macro && macroPolicy?.destructive) ||
         policyDecision === POLICY_DECISIONS.ASK ||
         (commitProposal.isCommit && (!config.autoApprove || Boolean(activeHarness)));

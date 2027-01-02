@@ -20,6 +20,7 @@ import { spawn } from "node:child_process";
 import { config } from "./config.js";
 import { createProvenance, neutralizeUntrustedTags } from "./provenance.js";
 import { childEnv } from "./tools.js";
+import { buildMcpScope, scopedMcpTools } from "./mcp/router.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -272,9 +273,10 @@ export function toQuasnoozeTool(client, definition) {
  * tool set must never take the assistant down. Returns the tools registered, so
  * the boot log can say what actually arrived.
  */
-export async function startMcpTools({ registerTool, log = console, servers = config.mcpServers, spec = config.mcpSpec } = {}) {
+export async function startMcpTools({ registerTool, log = console, servers = config.mcpServers, spec = config.mcpSpec, scopeSpec = config.mcpScopeSpec } = {}) {
   const defs = servers?.length ? servers : parseServers(spec, config.mcpTrusted);
   const registered = [];
+  const started = [];
 
   for (const def of defs) {
     const client = new McpClient({ name: def.name, command: def.command, args: def.args, env: def.env, log });
@@ -282,6 +284,24 @@ export async function startMcpTools({ registerTool, log = console, servers = con
     try {
       await client.start();
       clients.set(def.name, client);
+      started.push(client);
+    } catch (err) {
+      await client.close();
+      log.warn?.(`mcp ${def.name}: unavailable — ${err.message}`);
+    }
+  }
+
+  // Task-scoped mode (issue #156, src/mcp/router.js): a non-empty owner
+  // scope spec (PINCH_MCP_SCOPE) turns the registry into an allowlist view.
+  // Only approved server/tools are offered, and every scoped call is
+  // dangerous — the legacy trusted opt-out does not apply. An empty spec is
+  // legacy mode, unchanged: every started tool is offered as before.
+  const scoped = typeof scopeSpec === "string" && scopeSpec.trim().length > 0;
+  let scope = null;
+  let problems = [];
+
+  if (!scoped) {
+    for (const client of started) {
       for (const definition of client.tools) {
         try {
           registerTool(toQuasnoozeTool(client, definition));
@@ -293,15 +313,46 @@ export async function startMcpTools({ registerTool, log = console, servers = con
       log.info?.(
         `mcp ${client.name}: ${client.tools.length} tool(s)${client.trusted ? "" : " (each call needs your approval)"}`,
       );
+    }
+  } else {
+    const inventory = started.map((client) => ({
+      name: client.name,
+      trusted: Boolean(client.trusted),
+      tools: client.tools,
+    }));
+    try {
+      scope = buildMcpScope({ inventory, spec: scopeSpec });
     } catch (err) {
-      await client.close();
-      log.warn?.(`mcp ${def.name}: unavailable — ${err.message}`);
+      // buildMcpScope records per-item problems instead of throwing; this is
+      // a fail-closed backstop: an unbuildable scope offers nothing rather
+      // than silently falling back to the legacy registry.
+      log.warn?.(`mcp scope: could not build task scope — ${String(err?.message || err).slice(0, 300)}; no scoped tools offered`);
+      scope = null;
+    }
+    if (scope) {
+      problems = scope.problems;
+      for (const problem of problems) {
+        log.warn?.(`mcp scope: ${problem.code} — ${problem.message}`);
+      }
+      for (const definition of scopedMcpTools(scope, { clients })) {
+        try {
+          registerTool(definition);
+          registered.push(`${definition.mcp.server}:${definition.mcp.tool}`);
+        } catch (err) {
+          log.warn?.(`mcp ${definition.mcp.server}: could not register ${definition.mcp.tool} — ${String(err?.message || err).slice(0, 200)}`);
+        }
+      }
+      log.info?.(
+        `mcp scope: ${registered.length} scoped tool(s) offered (every call needs the originating session's approval)`,
+      );
     }
   }
 
   return {
     registered,
     servers: [...clients.keys()],
+    scope,
+    problems,
     async stop() {
       await Promise.all([...clients.values()].map((c) => c.close()));
       clients.clear();
@@ -315,6 +366,10 @@ export function mcpClients() {
 }
 
 export { RESTART_BACKOFF_MS };
+
+// Task-scoped routing (issue #156) lives in src/mcp/router.js; re-exported
+// here so existing importers of ./mcp.js can reach the dispatch check.
+export { buildMcpScope, parseMcpScopeSpec, resolveMcpCall, McpScopeError, scopedMcpTools } from "./mcp/router.js";
 
 export const MCP_INVENTORY_LIMITS = Object.freeze({
   maxServers: 32,
