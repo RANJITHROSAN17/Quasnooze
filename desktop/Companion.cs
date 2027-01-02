@@ -1582,7 +1582,7 @@ public static class QuasnoozeCompanion {
         if (string.IsNullOrWhiteSpace(raw)) return "quasnooze-file";
         foreach (char c in System.IO.Path.GetInvalidFileNameChars())
             raw = raw.Replace(c, '_');
-        raw = raw.Replace("/", "_").Replace("\\\", "_");
+        raw = raw.Replace("/", "_").Replace("\\", "_");
         var parts = raw.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
         string name = parts.Length > 0 ? parts[parts.Length - 1] : raw;
         if (name.Length > 120) name = name.Substring(0, 120);
@@ -3599,7 +3599,7 @@ public static class QuasnoozeCompanion {
                         throw new QuasnoozeWindows.OsFailure("DENIED", "Deletion was denied at the confirmation dialog. Nothing was deleted.");
                     System.IO.Directory.Delete(delPath, true);
                     data = new Dictionary<string, object> { { "path", delPath }, { "deleted", true } };
-                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "".";
+                    result = "Deleted folder \"" + System.IO.Path.GetFileName(delPath) + "\".";
                     ok = true;
                     break;
                 }
@@ -3646,9 +3646,9 @@ public static class QuasnoozeCompanion {
                     string cval = Value(m, "value");
                     // Use Windows Settings URI to toggle connectivity — deterministic, no AI.
                     string uri = cval switch {
-                        "wifi_on" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App",
-                        "wifi_off" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
-                        "wifi_toggle" => "shell:AppsFolder\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
+                        "wifi_on" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A8B6A}:App",
+                        "wifi_off" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
+                        "wifi_toggle" => "shell:AppsFolder\\{CBF52299-6F5F-4BFC-9B6E-4B6A7B6A}:App",
                         "bluetooth_on" => "ms-settings:bluetooth",
                         "bluetooth_off" => "ms-settings:bluetooth",
                         "bluetooth_toggle" => "ms-settings:bluetooth",
